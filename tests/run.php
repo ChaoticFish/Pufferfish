@@ -142,7 +142,10 @@ t_true(strpos(html(sprintf($base, ':open=9')), '[BAD_OPEN:9]') !== false, 'open=
 t_true(strpos(html('{accordion|line}{panel A}x{/accordion}'), 'pf-look-line pf-depth-1') !== false, 'line look');
 t_true(strpos(html('{accordion|line}{panel A}x{/accordion}'), 'pf-ico-plus') !== false, 'line look defaults to plus icon');
 t_true(strpos(html('{accordion|simple}{panel A}x{/accordion}'), 'pf-ico-chevron') !== false, 'simple keeps chevron');
-t_true(strpos(html('{accordion|pills}{panel A}x{/accordion}'), '[LOOK_LATER:pills]') !== false, 'later look noted');
+foreach (['cards', 'pills', 'chaos', 'dark', 'bare'] as $lk) {
+    t_true(strpos(html('{accordion|' . $lk . '}{panel A}x{/accordion}'), 'pf-look-' . $lk . ' pf-depth-1') !== false, 'look ' . $lk . ' exists for accordions');
+    t_true(strpos(html('{tabs|' . $lk . '}{tab A}x{/tabs}'), 'pf-look-' . $lk . ' pf-depth-1') !== false, 'look ' . $lk . ' exists for tabs');
+}
 t_true(strpos(html('{accordion|nope}{panel A}x{/accordion}'), '[BAD_STYLE:nope]') !== false, 'unknown look noted');
 t_true(strpos(html('{accordion|line}{panel A}{accordion}{panel B}x{/accordion}{/accordion}'), 'pf-look-line pf-depth-2') !== false, 'inner block inherits the parent look');
 t_true(strpos(html('{accordion|line}{panel A}{accordion|simple}{panel B}x{/accordion}{/accordion}'), 'pf-look-simple pf-depth-2') !== false, 'inner block can name its own look');
@@ -182,15 +185,68 @@ $p = html('<p>Lead</p>{accordion faq}{panel Shipping}Takes 3 days{panel Returns}
 t_eq($p, '<p>Lead</p><h3>Shipping</h3>Takes 3 days<h3>Returns</h3>30 days', 'plain mode: headings and text only');
 t_true(strpos($p, 'data-pf') === false && strpos($p, '{') === false, 'plain mode has no widget markup or tags');
 
-// --- Tabs until 0.2
-$o = html('{tabs}{tab One}a{tab Two}b{/tabs}');
-t_true(strpos($o, '[TABS_LATER]') !== false && strpos($o, '<h3>One</h3>a<h3>Two</h3>b') !== false, 'tabs print as sections for now');
-t_true(strpos($o, 'data-pf') === false, 'tabs make no widget');
+// --- Tabs
+$o = html('{tabs specs}{tab Overview}a{tab Details|id=det}b{/tabs}');
+t_true(strpos($o, 'class="pf pf-tabs pf-look-boxed pf-depth-1') !== false && strpos($o, 'data-pf="tabs"') !== false, 'tabs make a widget');
+t_true(strpos($o, '<div class="pf-nav" role="tablist" aria-orientation="horizontal">') !== false, 'tablist is horizontal by default');
+t_true(strpos($o, 'role="tab" class="pf-tab pf-active" id="specs-overview-btn" aria-selected="true" aria-controls="specs-overview" tabindex="0"') !== false, 'first tab is active and in the tab order');
+t_true(strpos($o, 'class="pf-tab" id="det-btn" aria-selected="false" aria-controls="det" tabindex="-1"') !== false, 'other tabs are out of the tab order, own id honored');
+t_true(strpos($o, 'id="specs-overview" role="tabpanel" aria-labelledby="specs-overview-btn">') !== false, 'active pane is visible and labelled by its tab');
+t_true(strpos($o, 'id="det" role="tabpanel" aria-labelledby="det-btn" hidden>') !== false, 'other panes are hidden');
+t_true(strpos($o, '<h3 class="pf-pane-title">Overview</h3>') !== false, 'each pane has a title for print and stacking');
+t_true(strpos($o, 'data-pf-phone="accordion" data-pf-bp="768" data-pf-h="3"') !== false, 'phone defaults');
+t_true(strpos($o, 'TABS_LATER') === false, 'no "later" note for tabs');
+
+$o = html('{tabs t:open=2,pos=start,align=center,manual,phone=menu,bp=600,label="Specs"|pills}{tab A}x{tab B}y{/tabs}');
+t_true(strpos($o, 'pf-look-pills') !== false && strpos($o, 'pf-pos-start') !== false && strpos($o, 'pf-align-center') !== false, 'tab options become classes');
+t_true(strpos($o, 'aria-orientation="vertical"') !== false && strpos($o, 'aria-label="Specs"') !== false, 'vertical tablist, labelled');
+t_true(strpos($o, 'data-pf-manual="1"') !== false && strpos($o, 'data-pf-phone="menu"') !== false && strpos($o, 'data-pf-bp="600"') !== false && strpos($o, 'data-pf-menu-label="Specs"') !== false, 'manual, phone, bp and menu label');
+t_true(strpos($o, 'id="t-b-btn" aria-selected="true"') !== false, 'open=2 makes the second tab active');
+
+$o = html('{tabs}{tab A}x{tab B|open}y{/tabs}');
+t_true(strpos($o, 'id="pf1-b-btn" aria-selected="true"') !== false, 'open flag on a tab makes it active');
+$o = html('{tabs:open=all}{tab A}x{tab B}y{/tabs}');
+t_true(strpos($o, '[OPEN_SINGLE]') !== false && strpos($o, 'id="pf1-a-btn" aria-selected="true"') !== false, 'open=all on tabs keeps the first, with a note');
+$o = html('{tabs:open=none}{tab A}x{tab B}y{/tabs}');
+t_true(strpos($o, 'id="pf1-a-btn" aria-selected="true"') !== false, 'open=none still shows a tab');
+
+t_true(strpos(html('{tabs:bp=100}{tab A}x{/tabs}'), '[BAD_VALUE:bp,100]') !== false, 'bad breakpoint noted');
+t_true(strpos(html('{tabs:bp=100}{tab A}x{/tabs}'), 'data-pf-bp="768"') !== false, 'bad breakpoint falls back');
+t_true(strpos(html('{tabs:phone=wide}{tab A}x{/tabs}'), '[BAD_VALUE:phone,wide]') !== false, 'bad phone mode noted');
+t_true(strpos(html('{tabs:pos=left}{tab A}x{/tabs}'), '[BAD_VALUE:pos,left]') !== false, 'bad position noted');
+t_true(strpos(html('{tabs:multi}{tab A}x{/tabs}'), '[NOT_FOR_TYPE:multi,tabs]') !== false, 'accordion-only option on tabs noted');
+t_true(strpos(html('{accordion:pos=top}{panel A}x{/accordion}'), '[NOT_FOR_TYPE:pos,accordion]') !== false, 'tabs-only option on an accordion noted');
+t_true(strpos(html('{tabs:wibble}{tab A}x{/tabs}'), '[UNKNOWN_OPTION:wibble]') !== false, 'unknown option on tabs noted');
+t_true(strpos(html('{tabs:accent=orange,class=big,density=roomy,round=pill}{tab A|accent=#abc,class=x}y{/tabs}'), 'pf-has-accent') !== false, 'accent adds pf-has-accent');
+t_true(strpos(html('{tabs}{tab A|accent=#abc,class=x}y{/tabs}'), 'style="--pf-accent:#abc"') !== false, 'per-tab accent');
+
+$o = html('{tabs}{panel A}x{panel B}y{/tabs}');
+t_true(strpos($o, 'role="tab"') !== false, '{panel} works inside tabs');
+$o = html('{tabs}{tab A}x{tab B}y{/tabs}', ['tabs_look' => 'line', 'look' => 'dark']);
+t_true(strpos($o, 'pf-look-line') !== false, 'tabs use their own default look');
+$o = html('{accordion}{panel A}x{/accordion}', ['tabs_look' => 'line', 'look' => 'dark']);
+t_true(strpos($o, 'pf-look-dark') !== false, 'accordions use theirs');
+$o = html('{tabs}{tab A}x{/tabs}', ['phone' => 'stack', 'bp' => 900, 'align' => 'fill']);
+t_true(strpos($o, 'data-pf-phone="stack" data-pf-bp="900"') !== false && strpos($o, 'pf-align-fill') !== false, 'tabs use the admin defaults');
+
+// Nesting: tabs inside an accordion panel, accordion inside a tab.
+$o = html('{accordion a}{panel One}{tabs t}{tab X}x{tab Y}y{/tabs}{/accordion}');
+t_true(strpos($o, 'pf-tabs pf-look-boxed pf-depth-2 pf-nested') !== false, 'tabs nest in an accordion');
+$o = html('{tabs t}{tab X}{accordion a}{panel P}p{/accordion}{tab Y}y{/tabs}');
+t_true(strpos($o, 'pf-accordion pf-look-boxed pf-depth-2 pf-nested') !== false, 'an accordion nests in a tab');
+$ids = [];
+preg_match_all('/ id="([^"]+)"/', $o, $m);
+t_eq(count($m[1]), count(array_unique($m[1])), 'ids stay unique when nested');
+
+// Plain mode for tabs (indexer, feeds)
+$p = html('{tabs}{tab One}a{tab Two}b{/tabs}', [], 'plain');
+t_eq($p, '<h3>One</h3>a<h3>Two</h3>b', 'plain mode prints tabs as headings and text');
 
 // --- Widget flag
 $rd = renderer();
 $rd->render(parse('{tabs}{tab A}x{/tabs}')['parts']);
-t_true(!$rd->usedWidgets, 'tabs alone do not load assets');
+t_true($rd->usedWidgets, 'tabs load assets');
+$rd = renderer();
 $rd->render(parse('{accordion}{panel A}x{/accordion}')['parts']);
 t_true($rd->usedWidgets, 'accordion loads assets');
 

@@ -124,6 +124,19 @@ namespace {
     run_p($p, 'com_content.article', $tag);
     t_eq($doc->wa->inline, [], 'a bad admin accent adds nothing');
 
+    // tabs: settings, strings and the no-script style
+    $tabs = '{tabs specs}{tab One}a{tab Two}b{/tabs}';
+    [$p, $doc] = plugin(['tabs_look' => 'pills', 'phone' => 'menu', 'bp' => 600, 'align' => 'center']);
+    $out = run_p($p, 'com_content.article', $tabs);
+    t_true(strpos($out, 'pf-look-pills') !== false && strpos($out, 'pf-align-center') !== false && strpos($out, 'data-pf-phone="menu" data-pf-bp="600"') !== false, 'tabs settings reach the markup');
+    t_true(strpos($out, 'data-pf-menu-label="Choose a section"') !== false, 'the menu label comes from the language file');
+    t_true(strpos($doc->tags[0] ?? '', '.pf-pane[hidden]') !== false && strpos($doc->tags[0], '.pf-nav{display:none!important}') !== false, 'no-script style shows every pane and hides the strip');
+    [$p, $doc] = plugin();
+    $out = run_p($p, 'com_content.article', $tabs);
+    t_true(strpos($out, 'pf-look-boxed') !== false && strpos($out, 'data-pf-phone="accordion" data-pf-bp="768"') !== false, 'tabs defaults without settings');
+    t_true(!empty($doc->wa->used), 'tabs load the style and script');
+    t_eq(run_p(plugin([], 'json')[0], 'com_content.article', $tabs), '<h3>One</h3>a<h3>Two</h3>b', 'non-HTML formats get plain tabs');
+
     // ids stay unique between articles on one page
     [$p] = plugin();
     $a = run_p($p, 'com_content.article', $tag);

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.1.0</version>
+	<version>0.2.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -30,7 +30,36 @@
 					<option value="boxed">PLG_CONTENT_PUFFERFISH_LOOK_BOXED</option>
 					<option value="simple">PLG_CONTENT_PUFFERFISH_LOOK_SIMPLE</option>
 					<option value="line">PLG_CONTENT_PUFFERFISH_LOOK_LINE</option>
+					<option value="cards">PLG_CONTENT_PUFFERFISH_LOOK_CARDS</option>
+					<option value="pills">PLG_CONTENT_PUFFERFISH_LOOK_PILLS</option>
+					<option value="chaos">PLG_CONTENT_PUFFERFISH_LOOK_CHAOS</option>
+					<option value="dark">PLG_CONTENT_PUFFERFISH_LOOK_DARK</option>
+					<option value="bare">PLG_CONTENT_PUFFERFISH_LOOK_BARE</option>
 				</field>
+				<field name="tabs_look" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_TABSLOOK_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_TABSLOOK_DESC" default="boxed">
+					<option value="boxed">PLG_CONTENT_PUFFERFISH_LOOK_BOXED</option>
+					<option value="simple">PLG_CONTENT_PUFFERFISH_LOOK_SIMPLE</option>
+					<option value="line">PLG_CONTENT_PUFFERFISH_LOOK_LINE</option>
+					<option value="cards">PLG_CONTENT_PUFFERFISH_LOOK_CARDS</option>
+					<option value="pills">PLG_CONTENT_PUFFERFISH_LOOK_PILLS</option>
+					<option value="chaos">PLG_CONTENT_PUFFERFISH_LOOK_CHAOS</option>
+					<option value="dark">PLG_CONTENT_PUFFERFISH_LOOK_DARK</option>
+					<option value="bare">PLG_CONTENT_PUFFERFISH_LOOK_BARE</option>
+				</field>
+				<field name="align" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_ALIGN_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_ALIGN_DESC" default="start">
+					<option value="start">PLG_CONTENT_PUFFERFISH_ALIGN_START</option>
+					<option value="center">PLG_CONTENT_PUFFERFISH_ALIGN_CENTER</option>
+					<option value="end">PLG_CONTENT_PUFFERFISH_ALIGN_END</option>
+					<option value="fill">PLG_CONTENT_PUFFERFISH_ALIGN_FILL</option>
+					<option value="justify">PLG_CONTENT_PUFFERFISH_ALIGN_JUSTIFY</option>
+				</field>
+				<field name="phone" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_PHONE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_PHONE_DESC" default="accordion">
+					<option value="accordion">PLG_CONTENT_PUFFERFISH_PHONE_ACCORDION</option>
+					<option value="scroll">PLG_CONTENT_PUFFERFISH_PHONE_SCROLL</option>
+					<option value="menu">PLG_CONTENT_PUFFERFISH_PHONE_MENU</option>
+					<option value="stack">PLG_CONTENT_PUFFERFISH_PHONE_STACK</option>
+				</field>
+				<field name="bp" type="number" label="PLG_CONTENT_PUFFERFISH_FIELD_BP_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_BP_DESC" default="768" min="320" max="1920" step="1" filter="integer"/>
 				<field name="mode" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_MODE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_MODE_DESC" default="single">
 					<option value="single">PLG_CONTENT_PUFFERFISH_MODE_SINGLE</option>
 					<option value="multi">PLG_CONTENT_PUFFERFISH_MODE_MULTI</option>

@@ -32,11 +32,42 @@ $article = <<<'TXT'
 <p>After everything.</p>
 TXT;
 
-$r = (new TagParser())->parse($article);
+$tabsArticle = <<<'TXT'
+<h2>Tabs</h2>
+<p>{tabs specs:label="Specs"}</p>
+<p>{tab Overview}</p>
+<p>The overview pane. <a href="#specs-details">Jump to details</a>.</p>
+<p>{tab Details|id=det}</p>
+<p>Details pane with a <button type="button" id="inner-focusable">button</button>.</p>
+<p>{tab Notes|open}</p>
+<p>Notes pane, the one that starts active.</p>
+<p>{/tabs}</p>
+<h2>Vertical</h2>
+<p>{tabs vt:pos=start,manual|simple}{tab Ant}One{tab Bee}Two{tab Cat}Three{/tabs}</p>
+<h2>Menu on phones</h2>
+<p>{tabs mn:phone=menu,bp=700|pills}{tab Red}r{tab Green}g{tab Blue}b{/tabs}</p>
+<h2>Scroll on phones</h2>
+<p>{tabs sc:phone=scroll,bp=700|line}{tab One one one}1{tab Two two two}2{tab Three three three}3{tab Four four four}4{/tabs}</p>
+<h2>Stack on phones</h2>
+<p>{tabs sk:phone=stack,bp=700|cards}{tab First}f{tab Second}s{/tabs}</p>
+<h2>Accordion in a tab, tabs in an accordion</h2>
+<p>{tabs outer|chaos}{tab One}{accordion inA}{panel Deep|id=deep}Deep text{/accordion}{tab Two}two{/tabs}</p>
+<p>{accordion acc2}{panel Holder|id=holder}{tabs inT}{tab P}p{tab Q|id=q}q{/tabs}{/accordion}</p>
+<h2>Looks</h2>
+<p>{tabs lk1|dark}{tab D1}d{tab D2}e{/tabs}</p>
+<p>{accordion lk2|dark}{panel Dark one}d{panel Dark two|open}e{/accordion}</p>
+<p>{accordion lk3|cards}{panel C1}c{panel C2|open}c{/accordion}</p>
+<p>{accordion lk4|pills}{panel P1}c{panel P2|open}c{/accordion}</p>
+<p>{accordion lk5|chaos}{panel X1}c{panel X2|open}c{panel X3}c{panel X4}c{/accordion}</p>
+<p>{accordion lk6|bare}{panel B1}c{panel B2|open}c{/accordion}</p>
+<p>{tabs lk7|bare}{tab B1}c{tab B2}c{/tabs}</p>
+TXT;
+
+$r = (new TagParser())->parse($article . $tabsArticle);
 $rend = new Renderer([]);
 $body = $rend->render($r['parts']);
 
-$noscript = '<noscript><style>.pf-body[hidden]{content-visibility:visible!important;display:block!important}</style></noscript>';
+$noscript = '<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}</style></noscript>';
 
 function page(string $body, string $head, string $title, string $theme = '', string $foot = ''): string {
     return '<!doctype html><html lang="en"' . ($theme ? ' data-bs-theme="' . $theme . '"' : '') . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $title . '</title>' . $head . '</head><body style="margin:0;padding:1.5rem;max-width:760px;font-family:system-ui,sans-serif"><main>' . $body . '</main>' . $foot . '</body></html>';

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.1.0
+ * @version     0.2.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -21,7 +21,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 
 /**
- * Accordions (and, from 0.2, tabs and tooltips) from short tags:
+ * Accordions and tabs (tooltips follow) from short tags:
  *
  *   {accordion faq:multi|boxed}
  *   {panel Shipping}…
@@ -116,6 +116,11 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
 
             $this->renderer = new Renderer([
                 'look'    => (string) $p->get('look', 'boxed'),
+                'tabs_look' => (string) $p->get('tabs_look', 'boxed'),
+                'phone'   => (string) $p->get('phone', 'accordion'),
+                'bp'      => (int) $p->get('bp', 768),
+                'align'   => (string) $p->get('align', 'start'),
+                'menu_label' => Text::_('PLG_CONTENT_PUFFERFISH_MENU_LABEL'),
                 'density' => (string) $p->get('density', 'cozy'),
                 'round'   => (string) $p->get('round', 'md'),
                 'heading' => (int) $p->get('heading', 3),
@@ -144,8 +149,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         $wa->getRegistry()->addExtensionRegistryFile('plg_content_pufferfish');
         $wa->useStyle('plg_content_pufferfish.pufferfish')->useScript('plg_content_pufferfish.pufferfish');
 
-        // Without JavaScript every panel is shown.
-        $doc->addCustomTag('<noscript><style>.pf-body[hidden]{content-visibility:visible!important;display:block!important}</style></noscript>');
+        // Without JavaScript every panel is shown, each tab pane under its own title, and the tab strip is hidden.
+        $doc->addCustomTag('<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}</style></noscript>');
 
         $css = '';
         $accent = Renderer::accentCss((string) $this->params->get('accent', ''));
