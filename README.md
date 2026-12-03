@@ -11,7 +11,7 @@ Within 30 days…
 {/accordion}
 ```
 
-- **Version:** 0.5.0 (test build, not published)
+- **Version:** 0.5.1 (test build, not published)
 - **Requires:** Joomla 5 and 6, PHP 8.2+
 - **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish` and the editor button `plg_editors-xtd_pufferfish`
 - **Dependencies:** none. No Bootstrap, no jQuery, no CDN: the markup, styles and script are Pufferfish's own, so it works the same with or without Bootstrap on your template.
@@ -22,7 +22,7 @@ Within 30 days…
 
 ## Install
 
-1. Install `pkg_pufferfish-0.5.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
+1. Install `pkg_pufferfish-0.5.1.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
 2. Put a tag in an article. For Custom HTML modules, set **Advanced → Prepare Content = Yes**.
 3. Settings: **System → Plugins → Content - Pufferfish**.
 
@@ -148,7 +148,7 @@ Smart Search's own index reads closed panels, because while indexing Pufferfish 
 
 Every on/off option above can also be written `name=on` or `name=off`, and each has a site default under the plugin's **Behavior** tab (the tag always wins). All of them are off to begin with.
 
-- **Links.** A link or address ending in `#panel-id` always opens that panel, any tabs or panels around it, and scrolls to it, whether or not `hash` is on. Other `#anchors` are left alone. `hash` only adds the other direction: the address follows what the visitor opens (it replaces the address, so Back isn't filled up).
+- **Links.** A link or address ending in `#panel-id` (or the id of a panel's header, such as the ones Wayfin adds, or of anything inside a closed panel) always opens that panel, any tabs or panels around it, and scrolls to it, whether or not `hash` is on. Other `#anchors` are left alone. `hash` only adds the other direction: the address follows what the visitor opens (it replaces the address, so Back isn't filled up).
 - **Remember** is stored only in the visitor's own browser (`localStorage`, nothing goes to the server) under the page address and the block's id, so give blocks you want remembered a name (`{accordion faq:remember}`). Entries older than the site's "Forget after (days)" setting (30 by default) are ignored and removed. If a page also has a `#link`, the link is applied after what was remembered.
 - **Open all / Close all** are added by the script, so they don't show without it. Their words are editable in the plugin settings. Asking for `controls` on a block that only opens one panel at a time leaves the buttons out and tells editors why.
 - **Copy-link** uses the browser's clipboard and falls back to putting the link in the address bar. If Wayfin's heading link is on the same heading, the two sit side by side.
@@ -225,6 +225,10 @@ Not yet (accepted now, ignored with a note, arriving in later versions): Wayfin 
 ---
 
 ## Changelog
+
+### 0.5.1 (test build)
+
+- A link to a panel's header (for example the `#id` Wayfin puts on headings and its copy button copies) or to any anchor inside a closed panel now opens that panel.
 
 ### 0.5.0 (test build)
 

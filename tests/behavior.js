@@ -72,7 +72,15 @@ const hook = (p) => p.evaluate(() => {
     await p.evaluate(() => { location.hash = '#bs1'; }); await sleep(400);
     ok(await exp(p, 'bs1-btn') === 'true', 'hashchange opens a panel');
     ok((await events(p)).some((e) => e.id === 'bs1' && e.source === 'hash'), 'hash event source');
-    await p.click('#bt-bt2-btn').catch(() => {});
+    // Wayfin puts ids on headers, and a link can point at anything inside a closed panel
+    await p.evaluate(() => {
+      document.querySelector('#bm > .pf-item:nth-child(3) > .pf-head').id = 'wfhead';
+      document.getElementById('bs2').insertAdjacentHTML('afterbegin', '<span id="deepanchor">x</span>');
+    });
+    await p.evaluate(() => { location.hash = '#wfhead'; }); await sleep(400);
+    ok(await exp(p, 'bb-btn') === 'true', 'a link to a panel header (Wayfin id) opens the panel');
+    await p.evaluate(() => { location.hash = '#deepanchor'; }); await sleep(400);
+    ok(await exp(p, 'bs2-btn') === 'true', 'a link to an anchor inside a closed panel opens it');
     await ctx.close();
   }
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="editors-xtd">
 	<name>PLG_EDITORS-XTD_PUFFERFISH</name>
-	<version>0.5.0</version>
+	<version>0.5.1</version>
 	<description>PLG_EDITORS-XTD_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>

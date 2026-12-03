@@ -1,4 +1,4 @@
-/*! Pufferfish 0.5.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.5.1 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -664,7 +664,13 @@
 
   /** The widget and panel record for a panel id, or null. */
   const find = (id) => {
-    const panel = document.getElementById(id);
+    const el = document.getElementById(id);
+    // The id can be a panel's own, or a header (Wayfin gives headers ids), or anything inside a panel.
+    let panel = el && el.matches('.pf-body,.pf-pane') ? el : null;
+    if (el && !panel) {
+      const head = el.closest('.pf-head');
+      panel = (head && head.parentElement && head.parentElement.querySelector(':scope > .pf-body')) || el.closest('.pf-body,.pf-pane');
+    }
     const root = panel && panel.closest('.pf[data-pf]');
     const w = root && registry.get(root);
     const x = w && w.items.find((i) => i.panel === panel);
@@ -770,7 +776,7 @@
     if (hit) scrollTo(hit, 'center');
   };
 
-  window.Pufferfish = { version: '0.5.0', init, open, close, toggle };
+  window.Pufferfish = { version: '0.5.1', init, open, close, toggle };
 
   const boot = () => {
     init();
