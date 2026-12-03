@@ -164,7 +164,56 @@ t_true(strpos(html('{accordion:class="x\" onmouseover=\"y"}{panel A}z{/accordion
 t_true(strpos(html('{accordion}{panel A|id="x y"}z{/accordion}'), '[BAD_ID') !== false, 'bad panel id noted');
 t_true(strpos(html('{accordion:h=9}{panel A}z{/accordion}'), '<h3 class="pf-head">') !== false, 'bad heading level falls back');
 t_true(strpos(html('{accordion:density=huge}{panel A}z{/accordion}'), '[BAD_VALUE:density,huge]') !== false, 'bad density noted');
-t_true(strpos(html('{accordion:remember,numbered}{panel A}z{/accordion}'), '[NOT_YET:remember]') !== false, 'later options noted');
+t_true(strpos(html('{accordion:search}{panel A}z{/accordion}'), '[NOT_YET:search]') !== false, 'later options noted');
+
+// --- Stage 4: effects, flags, controls, badges
+$e = fn (string $in, array $d = []) => html($in, $d);
+t_true(strpos($e('{accordion}{panel A}z{/accordion}'), 'data-pf-anim="slide"') !== false, 'accordion default effect is slide');
+t_true(strpos($e('{tabs}{tab A}z{/tabs}'), 'data-pf-anim="snap"') !== false, 'tabs default effect is snap');
+t_true(strpos($e('{accordion:anim=fade}{panel A}z{/accordion}'), 'data-pf-anim="fade"') !== false, 'accordion fade');
+t_true(strpos($e('{accordion:anim=off}{panel A}z{/accordion}'), 'data-pf-anim="snap"') !== false, 'anim=off is snap');
+t_true(strpos($e('{tabs:anim=fade}{tab A}z{/tabs}'), 'data-pf-anim="fade"') !== false, 'tabs fade');
+t_true(strpos($e('{tabs:anim=slide}{tab A}z{/tabs}'), '[BAD_VALUE:anim,slide]') !== false && strpos($e('{tabs:anim=slide}{tab A}z{/tabs}'), 'data-pf-anim="snap"') !== false, 'tabs cannot slide');
+t_true(strpos($e('{accordion:anim=wobble}{panel A}z{/accordion}'), '[BAD_VALUE:anim,wobble]') !== false, 'bad effect noted');
+t_true(strpos($e('{accordion}{panel A}z{/accordion}', ['anim' => false]), 'data-pf-anim="snap"') !== false, 'old anim false setting is snap');
+t_true(strpos($e('{accordion}{panel A}z{/accordion}', ['anim' => 'fade']), 'data-pf-anim="fade"') !== false, 'site effect');
+t_true(strpos($e('{tabs}{tab A}z{/tabs}', ['tabs_anim' => 'fade']), 'data-pf-anim="fade"') !== false, 'site tabs effect');
+t_true(strpos($e('{accordion:anim=snap}{panel A}z{/accordion}', ['anim' => 'fade']), 'data-pf-anim="snap"') !== false, 'tag beats site effect');
+
+$x = $e('{accordion:remember,hash,numbered}{panel A}z{/accordion}');
+t_true(strpos($x, 'data-pf-remember="30"') !== false && strpos($x, 'data-pf-hash="1"') !== false && strpos($x, 'pf-numbered') !== false, 'remember, hash and numbered flags');
+$x = $e('{accordion}{panel A}z{/accordion}');
+t_true(strpos($x, 'data-pf-remember') === false && strpos($x, 'data-pf-hash') === false && strpos($x, 'pf-numbered') === false, 'all off by default');
+$x = $e('{accordion:noremember,nohash,nonumbered}{panel A}z{/accordion}', ['remember' => true, 'hash' => true, 'numbered' => true]);
+t_true(strpos($x, 'data-pf-remember') === false && strpos($x, 'data-pf-hash') === false && strpos($x, 'pf-numbered') === false, 'noX beats a site default of on');
+$x = $e('{accordion:remember=off,hash=on}{panel A}z{/accordion}', ['remember' => true]);
+t_true(strpos($x, 'data-pf-remember') === false && strpos($x, 'data-pf-hash="1"') !== false, 'X=on and X=off');
+t_true(strpos($e('{accordion:remember=maybe}{panel A}z{/accordion}'), '[BAD_VALUE:remember,maybe]') !== false, 'bad flag value noted');
+t_true(strpos($e('{accordion:remember}{panel A}z{/accordion}', ['remember_days' => 7]), 'data-pf-remember="7"') !== false, 'remember days');
+t_true(strpos($e('{accordion:remember}{panel A}z{/accordion}', ['remember_days' => 9999]), 'data-pf-remember="30"') !== false, 'remember days out of range falls back');
+t_true(strpos($e('{tabs:remember,hash,numbered}{tab A}z{/tabs}'), 'data-pf-remember="30"') !== false, 'tabs take the shared flags');
+
+$x = $e('{accordion:multi,controls}{panel A}z{/accordion}');
+t_true(strpos($x, 'class="pf-controls" hidden') !== false && strpos($x, 'data-pf-ctl="open"') !== false && strpos($x, 'Open all') !== false, 'controls bar on a multi accordion');
+t_true(strpos($e('{accordion:controls}{panel A}z{/accordion}'), 'pf-controls') === false && strpos($e('{accordion:controls}{panel A}z{/accordion}'), '[CONTROLS_SINGLE]') !== false, 'controls on a single-open block: noted, left out');
+t_true(strpos($e('{accordion}{panel A}z{/accordion}', ['controls' => true]), 'pf-controls') === false && strpos($e('{accordion}{panel A}z{/accordion}', ['controls' => true]), 'CONTROLS_SINGLE') === false, 'site controls on a single-open block: quietly left out');
+t_true(strpos($e('{accordion:multi}{panel A}z{/accordion}', ['controls' => true]), 'pf-controls') !== false, 'site controls default');
+t_true(strpos($e('{accordion:multi,nocontrols}{panel A}z{/accordion}', ['controls' => true]), 'pf-controls') === false, 'nocontrols');
+t_true(strpos($e('{accordion:multi,controls}{panel A}z{/accordion}', ['controls_open' => 'Expand <b>all</b>']), 'Expand &lt;b&gt;all&lt;/b&gt;') !== false, 'control labels are escaped');
+t_true(strpos($e('{tabs:controls}{tab A}z{/tabs}'), '[NOT_FOR_TYPE:controls') !== false, 'controls is for accordions only');
+
+$x = $e('{accordion:copylink}{panel A}z{/accordion}');
+t_true(strpos($x, 'data-pf-copylink="1"') !== false && strpos($x, 'data-pf-link-label="Copy link to %s"') !== false, 'copylink on');
+t_true(strpos($e('{accordion}{panel A}z{/accordion}'), 'data-pf-copylink') === false, 'copylink off by default');
+t_true(strpos($e('{accordion:nocopylink}{panel A}z{/accordion}', ['copylink' => true]), 'data-pf-copylink') === false, 'nocopylink');
+
+$x = $e('{accordion}{panel A|badge=New}z{panel B|badge="Almost done"}z{panel C}z{/accordion}');
+t_true(strpos($x, '<span class="pf-badge">New</span>') !== false && strpos($x, '<span class="pf-badge">Almost done</span>') !== false, 'badges');
+t_eq(substr_count($x, 'pf-badge'), 2, 'only panels with a badge get one');
+t_true(strpos($e('{accordion}{panel A|badge="<b>x</b>"}z{/accordion}'), '<b>x</b>') === false, 'badge text is plain');
+t_true(strpos($e('{accordion}{panel A|badge=' . str_repeat('x', 40) . '}z{/accordion}'), str_repeat('x', 25)) === false, 'badge is cut at 24');
+t_true(strpos($e('{tabs}{tab A|badge=3}z{/tabs}'), '<span class="pf-badge">3</span><span class="pf-icon"') !== false, 'tab badges');
+t_true(strpos($e('{tabs}{tab A|badge=3}z{/tabs}'), 'NOT_YET') === false, 'badge is no longer a later option');
 t_true(strpos(html('{accordion:wobble}{panel A}z{/accordion}'), '[UNKNOWN_OPTION:wobble]') !== false, 'unknown options noted');
 
 // --- Ids stay unique across blocks and calls

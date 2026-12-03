@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.3.0
+ * @version     0.4.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -125,14 +125,49 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
                 'round'   => (string) $p->get('round', 'md'),
                 'heading' => (int) $p->get('heading', 3),
                 'mode'    => (string) $p->get('mode', 'single'),
-                'anim'    => (bool) $p->get('anim', 1),
+                'anim'    => $this->effectParam((string) $p->get('anim', 'slide'), 'slide'),
+                'tabs_anim' => $this->effectParam((string) $p->get('tabs_anim', 'snap'), 'snap'),
                 'icon'    => (string) $p->get('icon', 'chevron'),
+                'remember'      => (bool) $p->get('remember', 0),
+                'remember_days' => (int) $p->get('remember_days', 30),
+                'controls'      => (bool) $p->get('controls', 0),
+                'hash'          => (bool) $p->get('hash', 0),
+                'copylink'      => (bool) $p->get('copylink', 0),
+                'numbered'      => (bool) $p->get('numbered', 0),
+                'controls_open'  => $this->labelParam('controls_open', 'PLG_CONTENT_PUFFERFISH_CONTROLS_OPEN'),
+                'controls_close' => $this->labelParam('controls_close', 'PLG_CONTENT_PUFFERFISH_CONTROLS_CLOSE'),
+                'said_open'      => Text::_('PLG_CONTENT_PUFFERFISH_SAID_OPEN'),
+                'said_closed'    => Text::_('PLG_CONTENT_PUFFERFISH_SAID_CLOSED'),
+                'link_label'     => Text::_('PLG_CONTENT_PUFFERFISH_LINK_LABEL'),
+                'link_copied'    => Text::_('PLG_CONTENT_PUFFERFISH_LINK_COPIED'),
             ], function (string $code, array $args): string {
                 return $this->noteHtml($code, $args);
             });
         }
 
         return $this->renderer;
+    }
+
+    /** The animation setting; the old on/off switch (1 and 0) maps to slide and snap. */
+    private function effectParam(string $v, string $default): string
+    {
+        if ($v === '1') {
+            return 'slide';
+        }
+
+        if ($v === '0') {
+            return 'snap';
+        }
+
+        return \in_array($v, ['slide', 'fade', 'snap'], true) ? $v : $default;
+    }
+
+    /** A button label set on the settings page, else the language string. */
+    private function labelParam(string $name, string $key): string
+    {
+        $v = trim((string) $this->params->get($name, ''));
+
+        return $v !== '' ? mb_substr($v, 0, 40) : Text::_($key);
     }
 
     private function loadAssets(): void

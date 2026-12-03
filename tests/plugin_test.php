@@ -118,7 +118,7 @@ namespace {
     [$p, $doc] = plugin(['look' => 'line', 'mode' => 'multi', 'heading' => 4, 'density' => 'roomy', 'round' => 'pill', 'icon' => 'caret', 'anim' => 0, 'accent' => 'purple', 'custom_css' => '.pf{--pf-radius:0}<script>']);
     $out = run_p($p, 'com_content.article', $tag);
     t_true(strpos($out, 'pf-look-line') !== false && strpos($out, 'data-pf-multi="1"') !== false && strpos($out, '<h4') !== false, 'look, mode and heading defaults');
-    t_true(strpos($out, 'pf-dens-roomy') !== false && strpos($out, 'pf-round-pill') !== false && strpos($out, 'pf-ico-caret') !== false && strpos($out, 'data-pf-anim="off"') !== false, 'other defaults');
+    t_true(strpos($out, 'pf-dens-roomy') !== false && strpos($out, 'pf-round-pill') !== false && strpos($out, 'pf-ico-caret') !== false && strpos($out, 'data-pf-anim="snap"') !== false, 'other defaults (old anim=0 means snap)');
     t_eq($doc->wa->inline, [':where(.pf){--pf-accent:var(--cf-purple,#721a82)}.pf{--pf-radius:0}script>'], 'admin accent and custom CSS added, "<" removed');
     [$p, $doc] = plugin(['accent' => 'url(javascript:x)']);
     run_p($p, 'com_content.article', $tag);

@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.3.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.4.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -91,7 +91,21 @@ const EN = {
   BP_HINT: '320 to 1920.',
   LABEL: 'Label',
   LABEL_HINT: 'A name read by screen readers.',
-  ANIM_OFF: 'No animation',
+  ANIM: 'Reveal effect',
+  ANIM_SLIDE: 'Slide',
+  ANIM_FADE: 'Fade',
+  ANIM_SNAP: 'Snap (instant)',
+  REMEMBER: 'Remember what the visitor opened',
+  HASH: 'Update the address when opened',
+  NUMBERED: 'Number the sections',
+  CONTROLS: 'Open all / Close all buttons',
+  CONTROLS_HINT: 'Only for sections that can be open together (Several at once).',
+  COPYLINK: 'Copy-link button on each section',
+  FLAG_ON: 'On',
+  FLAG_OFF: 'Off',
+  BADGE: 'Badge',
+  BADGE_HINT: 'A short label beside the title, like New. Up to 24 characters.',
+  ERR_BADGE: "Can't contain { } | or quotes, and stays under 25 characters.",
   PRINT_OFF: "Don't open every section when printing",
   ERR_NAME: 'Use letters, digits, - and _ only. Left out until fixed.',
   ERR_ACCENT: 'Not a color Pufferfish knows. Left out until fixed.',
@@ -139,14 +153,15 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 export const defaultOpts = () => ({
   mode: '', open: '', h: '', density: '', round: '', icon: '', accent: '', class: '',
-  pos: '', align: '', manual: false, phone: '', bp: '', label: '', animOff: false, printOff: false,
+  pos: '', align: '', manual: false, phone: '', bp: '', label: '', anim: '', printOff: false,
+  remember: '', hash: '', numbered: '', controls: '', copylink: '',
 });
 
 export const defaultState = (type = 'accordion') => ({
   type,
   name: '',
   look: '',
-  panels: [1, 2, 3].map((n) => ({ title: t('SECTION_DEFAULT').replace('%d', String(n)), id: '', accent: '', open: false })),
+  panels: [1, 2, 3].map((n) => ({ title: t('SECTION_DEFAULT').replace('%d', String(n)), id: '', accent: '', badge: '', open: false })),
   opts: defaultOpts(),
 });
 
@@ -178,7 +193,18 @@ export function buildTag(state) {
   const label = String(o.label || '').trim();
   if (label) { if (/[{}|"']/.test(label)) errors.label = true; else opts.push(`label=${quote(label)}`); }
 
-  if (o.animOff) opts.push('anim=off');
+  const anims = tabs ? ['fade', 'snap'] : ['slide', 'fade', 'snap'];
+  if (anims.includes(o.anim)) opts.push(`anim=${o.anim}`);
+  const flag = (key, on) => {
+    if (!on) return;
+    if (o[key] === 'on') opts.push(key);
+    else if (o[key] === 'off') opts.push(`no${key}`);
+  };
+  flag('remember', true);
+  flag('hash', true);
+  flag('numbered', true);
+  flag('controls', !tabs);
+  flag('copylink', !tabs);
   if (o.printOff) opts.push('print=off');
 
   if (tabs) {
@@ -201,6 +227,11 @@ export function buildTag(state) {
     if (p.id) bits.push(`id=${p.id}`);
     if (p.open) bits.push('open');
     if (p.accent) bits.push(`accent=${p.accent.toLowerCase()}`);
+    const badge = String(p.badge || '').trim();
+    if (badge) {
+      if (/[{}|"']/.test(badge) || badge.length > 24) errors.badge = true;
+      else bits.push(`badge=${quote(badge)}`);
+    }
     const title = String(p.title).replace(/\|/g, '\\|');
     lines.push(`{${item} ${title}${bits.length ? `|${bits.join(',')}` : ''}}`);
     lines.push(placeholder);
@@ -376,6 +407,8 @@ function openDialog() {
     const pId = text();
     const pAccent = text({ list: nextId('acc') });
     const accList = el('datalist', { id: pAccent.getAttribute('list') }, ACCENT_NAMES.map((a) => el('option', { value: a })));
+    const pBadge = text();
+    const pBadgeErr = el('p', { class: `${P}-err`, hidden: true });
     const pOpen = check();
     const pTitleErr = el('p', { class: `${P}-err`, hidden: true });
     const pIdErr = el('p', { class: `${P}-err`, hidden: true });
@@ -387,6 +420,7 @@ function openDialog() {
       el('div', { class: `${P}-field ${P}-wide` }, pTitleLabel, pTitle, el('p', { class: `${P}-hint`, text: t('TITLE_HINT') }), pTitleErr),
       el('div', { class: `${P}-field` }, el('label', { for: pId.id, text: t('PANEL_ID') }), pId, el('p', { class: `${P}-hint`, text: t('PANEL_ID_HINT') }), pIdErr),
       el('div', { class: `${P}-field` }, el('label', { for: pAccent.id, text: t('PANEL_ACCENT') }), pAccent, accList, pAccErr),
+      el('div', { class: `${P}-field` }, el('label', { for: pBadge.id, text: t('BADGE') }), pBadge, el('p', { class: `${P}-hint`, text: t('BADGE_HINT') }), pBadgeErr),
       el('div', { class: `${P}-field ${P}-check ${P}-wide` }, pOpen, el('label', { for: pOpen.id, text: t('PANEL_OPEN') })),
       el('div', { class: `${P}-pl-actions` }, addBtn, cancelEditBtn));
     const panels = section(t('SEC_PANELS'), true, el('div', { class: `${P}-pl` }, list, listEmpty, form));
@@ -408,7 +442,13 @@ function openDialog() {
     const phoneSel = select([['', siteLabel('')], ['accordion', t('PHONE_ACCORDION')], ['scroll', t('PHONE_SCROLL')], ['menu', t('PHONE_MENU')], ['stack', t('PHONE_STACK')]]);
     const bpIn = text({ inputmode: 'numeric', placeholder: D.bp ? String(D.bp) : '768' });
     const labelIn = text();
-    const animCb = check();
+    const flagSel = () => select([['', siteLabel('')], ['on', t('FLAG_ON')], ['off', t('FLAG_OFF')]]);
+    const animSel = select([['', siteLabel('')], ['slide', t('ANIM_SLIDE')], ['fade', t('ANIM_FADE')], ['snap', t('ANIM_SNAP')]]);
+    const rememberSel = flagSel();
+    const hashSel = flagSel();
+    const numberedSel = flagSel();
+    const controlsSel = flagSel();
+    const copylinkSel = flagSel();
     const printCb = check();
 
     const nameField = el('div', { class: `${P}-field` }, el('label', { for: nameIn.id, text: t('NAME') }), nameIn, el('p', { class: `${P}-hint`, text: t('NAME_HINT') }), el('p', { class: `${P}-err`, hidden: true }));
@@ -432,7 +472,12 @@ function openDialog() {
       optField('bp', t('BP'), bpIn, { forType: 'tabs', hint: t('BP_HINT') }),
       optField('manual', t('MANUAL'), manualCb, { forType: 'tabs', bool: true, hint: t('MANUAL_HINT'), wide: true }),
       optField('label', t('LABEL'), labelIn, { hint: t('LABEL_HINT'), wide: true }),
-      optField('animOff', t('ANIM_OFF'), animCb, { bool: true, wide: true }),
+      optField('anim', t('ANIM'), animSel),
+      optField('numbered', t('NUMBERED'), numberedSel),
+      optField('remember', t('REMEMBER'), rememberSel),
+      optField('hash', t('HASH'), hashSel),
+      optField('controls', t('CONTROLS'), controlsSel, { forType: 'accordion', hint: t('CONTROLS_HINT') }),
+      optField('copylink', t('COPYLINK'), copylinkSel, { forType: 'accordion' }),
       optField('printOff', t('PRINT_OFF'), printCb, { bool: true, wide: true })));
 
     // Site defaults shown as the empty choice's label (rule 16).
@@ -448,6 +493,15 @@ function openDialog() {
       set(posSel, 'top');
       set(alignSel, D.align);
       set(phoneSel, D.phone);
+      const flagLabel = (v) => (v === 'on' ? t('FLAG_ON') : t('FLAG_OFF'));
+      set(animSel, tabsMode() ? D.tabsAnim : D.anim);
+      [['remember', rememberSel], ['hash', hashSel], ['numbered', numberedSel], ['controls', controlsSel], ['copylink', copylinkSel]]
+        .forEach(([k, sel]) => set(sel, D[k] ? flagLabel(D[k]) : ''));
+      // Tabs have no slide.
+      const slideOpt = animSel.querySelector('option[value="slide"]');
+      slideOpt.hidden = tabsMode();
+      slideOpt.disabled = tabsMode();
+      if (tabsMode() && state.opts.anim === 'slide') { state.opts.anim = ''; animSel.value = ''; }
     };
 
     // ---- tag strip and footer ----
@@ -520,8 +574,8 @@ function openDialog() {
       });
       const styleKeys = ['density', 'round', 'icon', 'accent', 'class'];
       const behKeys = tabsMode()
-        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'animOff', 'printOff']
-        : ['mode', 'open', 'h', 'label', 'animOff', 'printOff'];
+        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'anim', 'numbered', 'remember', 'hash', 'printOff']
+        : ['mode', 'open', 'h', 'label', 'anim', 'numbered', 'remember', 'hash', 'controls', 'copylink', 'printOff'];
       const n = (keys) => keys.filter((k) => state.opts[k]).length;
       const setCount = (sec, v) => { sec.count.hidden = !v; sec.count.textContent = v ? String(v) : ''; };
       setCount(style, n(styleKeys));
@@ -541,8 +595,8 @@ function openDialog() {
     // ---- panel list actions ----
     const clearForm = () => {
       editing = -1;
-      pTitle.value = ''; pId.value = ''; pAccent.value = ''; pOpen.checked = false;
-      showErr(pTitleErr, pTitle, ''); showErr(pIdErr, pId, ''); showErr(pAccErr, pAccent, '');
+      pTitle.value = ''; pId.value = ''; pAccent.value = ''; pBadge.value = ''; pOpen.checked = false;
+      showErr(pTitleErr, pTitle, ''); showErr(pIdErr, pId, ''); showErr(pAccErr, pAccent, ''); showErr(pBadgeErr, pBadge, '');
     };
 
     const move = (i, d) => {
@@ -562,7 +616,7 @@ function openDialog() {
     const startEdit = (i) => {
       const p = state.panels[i];
       editing = i;
-      pTitle.value = p.title; pId.value = p.id; pAccent.value = p.accent; pOpen.checked = p.open;
+      pTitle.value = p.title; pId.value = p.id; pAccent.value = p.accent; pBadge.value = p.badge || ''; pOpen.checked = p.open;
       refresh();
       pTitle.focus();
     };
@@ -571,6 +625,7 @@ function openDialog() {
       const title = pTitle.value.replace(/\s+/g, ' ').trim();
       const id = pId.value.trim().toLowerCase();
       const accent = pAccent.value.trim();
+      const badge = pBadge.value.replace(/\s+/g, ' ').trim();
       let bad = false;
       if (!title) { showErr(pTitleErr, pTitle, t('ERR_TITLE_EMPTY')); bad = true; }
       else if (/[{}]/.test(title)) { showErr(pTitleErr, pTitle, t('ERR_TITLE_CHARS')); bad = true; }
@@ -580,9 +635,11 @@ function openDialog() {
       else showErr(pIdErr, pId, '');
       if (accent && !accentOk(accent)) { showErr(pAccErr, pAccent, t('ERR_ACCENT')); bad = true; }
       else showErr(pAccErr, pAccent, '');
+      if (badge && (/[{}|"']/.test(badge) || badge.length > 24)) { showErr(pBadgeErr, pBadge, t('ERR_BADGE')); bad = true; }
+      else showErr(pBadgeErr, pBadge, '');
       if (bad) return;
 
-      const rec = { title, id, accent: accent.toLowerCase(), open: pOpen.checked };
+      const rec = { title, id, accent: accent.toLowerCase(), badge, open: pOpen.checked };
       // Tabs, and an accordion that isn't "several at once", start with one open at most.
       if (rec.open && (tabsMode() || state.opts.mode !== 'multi')) state.panels.forEach((p) => { p.open = false; });
       if (editing >= 0) state.panels[editing] = rec; else state.panels.push(rec);

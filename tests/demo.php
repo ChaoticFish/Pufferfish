@@ -67,6 +67,26 @@ $r = (new TagParser())->parse($article . $tabsArticle);
 $rend = new Renderer([]);
 $body = $rend->render($r['parts']);
 
+
+$behavior = <<<'TXT'
+<h2>Behavior</h2>
+<p>{accordion bm:multi,controls,copylink,numbered,hash,remember|boxed}</p>
+<p>{panel Alpha|id=ba,badge=New}</p><p>Alpha text.</p>
+<p>{panel Bravo|id=bb}</p><p>Bravo text.</p>
+<p>{panel Charlie|id=bc}</p><p>Charlie text.</p>
+<p>{/accordion bm}</p>
+<p>{accordion bs:controls,copylink|simple}{panel One|id=bs1}1{panel Two|id=bs2}2{/accordion}</p>
+<p>{accordion bf:anim=fade}{panel Fade one|id=bf1}f1{panel Fade two|id=bf2}f2{/accordion}</p>
+<p>{accordion bn:anim=snap}{panel Snap one|id=bn1}s1{/accordion}</p>
+<p>{accordion bch:multi,controls|chaos}{panel Ch one}1{panel Ch two}2{/accordion}</p>
+<p>{accordion bl:anim=slide}{panel Slide one|id=bl1}s1{/accordion}</p>
+<p>{tabs bt:anim=fade,remember,hash,numbered|line}{tab First|id=bt1}one{tab Second|id=bt2,badge=2}two{tab Third|id=bt3}three{/tabs}</p>
+<p>{tabs bo:phone=accordion,bp=600}{tab Out one|id=bo1}Plain{tab Out two|id=bo2}{accordion bi}{panel Deep|id=bdeep}Deep text{/accordion}{/tabs}</p>
+TXT;
+
+$rb = (new TagParser())->parse($behavior);
+$bbody = $rend->render($rb['parts']);
+
 $noscript = '<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}</style></noscript>';
 
 function page(string $body, string $head, string $title, string $theme = '', string $foot = ''): string {
@@ -79,4 +99,7 @@ file_put_contents("$out/plain.html", page($body, $own . $js, 'No Bootstrap'));
 file_put_contents("$out/bootstrap.html", page($body, '<link rel="stylesheet" href="bootstrap.min.css">' . $own . $js . '<script src="bootstrap.bundle.min.js"></script>', 'With Bootstrap and its bundle'));
 file_put_contents("$out/dark.html", page($body, '<link rel="stylesheet" href="bootstrap.min.css">' . $own . $js, 'Dark', 'dark'));
 file_put_contents("$out/nojs.html", page($body, $own, 'No script'));
+file_put_contents("$out/behavior.html", page($bbody, $own . $js, 'Behavior'));
+file_put_contents("$out/behavior-nojs.html", page($bbody, $own, 'Behavior, no script'));
+file_put_contents("$out/behavior-bs.html", page($bbody, '<link rel="stylesheet" href="bootstrap.min.css">' . $own . $js, 'Behavior with Bootstrap', 'dark'));
 echo "wrote $out\n";

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.3.0
+ * @version     0.4.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -41,20 +41,24 @@ final class Renderer
     private const PHONES = ['accordion', 'scroll', 'menu', 'stack'];
 
     /** Options every block understands. */
-    private const COMMON = ['open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon'];
+    private const COMMON = [
+        'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon',
+        'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered',
+    ];
 
     /** Options only an accordion uses. */
-    private const ONLY_ACCORDION = ['multi', 'single'];
+    private const ONLY_ACCORDION = ['multi', 'single', 'controls', 'nocontrols', 'copylink', 'nocopylink'];
 
     /** Options only tabs use. */
     private const ONLY_TABS = ['pos', 'align', 'manual', 'phone', 'bp'];
 
     /** Options on the roadmap that later versions will use; accepted now, ignored with a note. */
     private const LATER = [
-        'remember', 'noremember', 'controls', 'nocontrols', 'hash', 'nohash',
-        'numbered', 'copylink', 'iconpos', 'search', 'wayfin', 'from', 'fields', 'order', 'limit',
-        'badge', 'disabled',
+        'iconpos', 'search', 'wayfin', 'from', 'fields', 'order', 'limit', 'disabled',
     ];
+
+    /** Longest panel badge, in characters. */
+    private const BADGE_MAX = 24;
 
     private const CFD_COLORS = [
         'orange' => 'var(--cf-orange,#f77605)',
@@ -92,7 +96,9 @@ final class Renderer
     private array $laterSeen = [];
 
     /**
-     * @param array<string, mixed> $defaults look, tabs_look, density, round, heading, mode, anim, icon, phone, bp, align, menu_label
+     * @param array<string, mixed> $defaults look, tabs_look, density, round, heading, mode, anim, tabs_anim, icon, phone, bp, align,
+     *                                       menu_label, remember, remember_days, controls, hash, copylink, numbered, and the strings
+     *                                       controls_open, controls_close, said_open, said_closed, link_label, link_copied
      */
     public function __construct(array $defaults, ?callable $noteFormatter = null)
     {
@@ -107,10 +113,28 @@ final class Renderer
             'round'      => 'md',
             'heading'    => 3,
             'mode'       => 'single',
-            'anim'       => true,
-            'icon'       => 'chevron',
-            'print_open' => true,
+            'anim'          => 'slide',
+            'tabs_anim'     => 'snap',
+            'icon'          => 'chevron',
+            'print_open'    => true,
+            'remember'      => false,
+            'remember_days' => 30,
+            'controls'      => false,
+            'hash'          => false,
+            'copylink'      => false,
+            'numbered'      => false,
+            'controls_open'  => 'Open all',
+            'controls_close' => 'Close all',
+            'said_open'      => 'All sections opened',
+            'said_closed'    => 'All sections closed',
+            'link_label'     => 'Copy link to %s',
+            'link_copied'    => 'Link copied',
         ];
+
+        // Older settings stored the slide animation as on or off.
+        if (\is_bool($this->d['anim']) || $this->d['anim'] === 1 || $this->d['anim'] === 0 || $this->d['anim'] === '1' || $this->d['anim'] === '0') {
+            $this->d['anim'] = $this->d['anim'] ? 'slide' : 'snap';
+        }
 
         $this->noteFormatter = $noteFormatter;
     }
@@ -256,7 +280,8 @@ final class Renderer
     /**
      * Classes and inline style shared by accordions and tabs.
      *
-     * @return array{0: string[], 1: string[], 2: bool, 3: bool}  classes, style parts, animation off, print off
+     * @return array{classes: string[], style: string[], data: string}  classes, style parts, and the data attributes
+     *         for the effect, print, remember and hash
      */
     private function wrapperBits(Container $c, string $look, string &$out): array
     {
@@ -298,12 +323,113 @@ final class Renderer
             $classes[] = 'pf-has-accent';
         }
 
-        return [
-            $classes,
-            $style,
-            (isset($o['anim']) && $o['anim'] === 'off') || !$this->d['anim'],
-            isset($o['print']) && $o['print'] === 'off',
-        ];
+        if ($this->flag($o, 'numbered', (bool) $this->d['numbered'], $out)) {
+            $classes[] = 'pf-numbered';
+        }
+
+        $data = ' data-pf-anim="' . $this->effect($o['anim'] ?? null, $c->type, $out) . '"';
+
+        if (isset($o['print']) && $o['print'] === 'off') {
+            $data .= ' data-pf-print="off"';
+        }
+
+        if ($this->flag($o, 'remember', (bool) $this->d['remember'], $out)) {
+            $days  = (int) $this->d['remember_days'];
+            $data .= ' data-pf-remember="' . ($days >= 1 && $days <= 365 ? $days : 30) . '"';
+        }
+
+        if ($this->flag($o, 'hash', (bool) $this->d['hash'], $out)) {
+            $data .= ' data-pf-hash="1"';
+        }
+
+        return ['classes' => $classes, 'style' => $style, 'data' => $data];
+    }
+
+    /**
+     * A yes/no option: `name`, `name=on|off`, or `noname`; else the site default.
+     *
+     * @param array<string, mixed> $o
+     */
+    private function flag(array $o, string $name, bool $default, string &$out): bool
+    {
+        if (isset($o[$name])) {
+            $v = $o[$name];
+
+            if ($v === true) {
+                return true;
+            }
+
+            $l = \is_string($v) ? strtolower($v) : '';
+
+            if (\in_array($l, ['on', '1', 'yes', 'true'], true)) {
+                return true;
+            }
+
+            if (\in_array($l, ['off', '0', 'no', 'false'], true)) {
+                return false;
+            }
+
+            $out .= $this->note('BAD_VALUE', [$name, \is_string($v) ? $v : '']);
+        }
+
+        if (isset($o['no' . $name])) {
+            return false;
+        }
+
+        return $default;
+    }
+
+    /** The reveal effect: slide, fade or snap (off means snap). Tabs have no slide. */
+    private function effect($value, string $type, string &$out): string
+    {
+        $allowed = $type === 'tabs' ? ['fade', 'snap'] : ['slide', 'fade', 'snap'];
+        $default = (string) ($type === 'tabs' ? $this->d['tabs_anim'] : $this->d['anim']);
+
+        if (!\in_array($default, $allowed, true)) {
+            $default = $type === 'tabs' ? 'snap' : 'slide';
+        }
+
+        if ($value === null) {
+            return $default;
+        }
+
+        $v = \is_string($value) ? strtolower($value) : '';
+
+        if ($v === 'off') {
+            return 'snap';
+        }
+
+        if (\in_array($v, $allowed, true)) {
+            return $v;
+        }
+
+        $out .= $this->note('BAD_VALUE', ['anim', \is_string($value) ? $value : '']);
+
+        return $default;
+    }
+
+    /** A panel's badge text, or '' . */
+    private function badge(Item $item): string
+    {
+        $v = $item->opts['badge'] ?? null;
+
+        if (!\is_string($v)) {
+            return '';
+        }
+
+        $t = trim(mb_substr(Text::plain($v), 0, self::BADGE_MAX));
+
+        return $t !== '' ? '<span class="pf-badge">' . Text::esc($t) . '</span>' : '';
+    }
+
+    /** The Open all / Close all bar. Shown by the script; without it the bar stays hidden. */
+    private function controls(): string
+    {
+        return '<div class="pf-controls" hidden data-pf-said-open="' . Text::esc((string) $this->d['said_open']) . '"'
+            . ' data-pf-said-closed="' . Text::esc((string) $this->d['said_closed']) . '">'
+            . '<button type="button" class="pf-ctl" data-pf-ctl="open">' . Text::esc((string) $this->d['controls_open']) . '</button>'
+            . '<button type="button" class="pf-ctl" data-pf-ctl="close">' . Text::esc((string) $this->d['controls_close']) . '</button>'
+            . '<span class="pf-live" role="status"></span></div>';
     }
 
     private function accordion(Container $c, string $parentLook): string
@@ -325,13 +451,25 @@ final class Renderer
         $ids    = $this->panelIds($c, $wrapId, $out);
         $open   = $this->openSet($c, $ids, $multi, $out);
 
-        [$classes, $style, $animOff, $printOff] = $this->wrapperBits($c, $look, $out);
+        $bits = $this->wrapperBits($c, $look, $out);
 
-        $attrs = ' id="' . Text::esc($wrapId) . '" class="' . Text::esc(implode(' ', $classes)) . '"'
+        $controlsOn = $this->flag($o, 'controls', (bool) $this->d['controls'], $out);
+        $linkOn     = $this->flag($o, 'copylink', (bool) $this->d['copylink'], $out);
+
+        if ($controlsOn && !$multi) {
+            // Open all makes no sense one panel at a time. Only a tag that asked for it gets a note.
+            if (isset($o['controls'])) {
+                $out .= $this->note('CONTROLS_SINGLE', []);
+            }
+
+            $controlsOn = false;
+        }
+
+        $attrs = ' id="' . Text::esc($wrapId) . '" class="' . Text::esc(implode(' ', $bits['classes'])) . '"'
             . ' data-pf="accordion"' . ($multi ? ' data-pf-multi="1"' : '')
-            . ($animOff ? ' data-pf-anim="off"' : '')
-            . ($printOff ? ' data-pf-print="off"' : '')
-            . ' style="' . Text::esc(implode(';', $style)) . '"';
+            . $bits['data']
+            . ($linkOn ? ' data-pf-copylink="1" data-pf-link-label="' . Text::esc((string) $this->d['link_label']) . '" data-pf-link-copied="' . Text::esc((string) $this->d['link_copied']) . '"' : '')
+            . ' style="' . Text::esc(implode(';', $bits['style'])) . '"';
 
         if (isset($o['label']) && \is_string($o['label'])) {
             $label = mb_substr(Text::plain($o['label']), 0, 80);
@@ -343,6 +481,7 @@ final class Renderer
 
         $html = $out . '<div' . $attrs . '>';
         $html .= $this->parts($c->pre, 'html', $look);
+        $html .= $controlsOn ? $this->controls() : '';
 
         $useRegion = \count($c->items) <= 6;
 
@@ -370,7 +509,7 @@ final class Renderer
         $html .= '<h' . $level . ' class="pf-head">'
             . '<button type="button" class="pf-btn" id="' . Text::esc($btn) . '" aria-expanded="' . ($isOpen ? 'true' : 'false') . '"'
             . ' aria-controls="' . Text::esc($id) . '">'
-            . '<span class="pf-title">' . $title . '</span><span class="pf-icon" aria-hidden="true"></span></button></h' . $level . '>';
+            . '<span class="pf-title">' . $title . '</span>' . $this->badge($item) . '<span class="pf-icon" aria-hidden="true"></span></button></h' . $level . '>';
         $html .= '<div class="pf-body" id="' . Text::esc($id) . '"' . ($region ? ' role="region" aria-labelledby="' . Text::esc($btn) . '"' : '')
             . ($isOpen ? '' : ' hidden') . '><div class="pf-inner">'
             . $this->parts($item->parts, 'html', $look) . '</div></div>';
@@ -405,8 +544,9 @@ final class Renderer
         $bp     = $this->breakpoint($o['bp'] ?? null, $out);
         $manual = isset($o['manual']) && $o['manual'] !== false;
 
-        [$classes, $style, $animOff, $printOff] = $this->wrapperBits($c, $look, $out);
+        $bits = $this->wrapperBits($c, $look, $out);
 
+        $classes   = $bits['classes'];
         $classes[] = 'pf-pos-' . $pos;
         $classes[] = 'pf-align-' . $align;
 
@@ -420,9 +560,8 @@ final class Renderer
             . ' data-pf="tabs" data-pf-phone="' . $phone . '" data-pf-bp="' . $bp . '" data-pf-h="' . $level . '"'
             . ' data-pf-menu-label="' . Text::esc($menu) . '"'
             . ($manual ? ' data-pf-manual="1"' : '')
-            . ($animOff ? ' data-pf-anim="off"' : '')
-            . ($printOff ? ' data-pf-print="off"' : '')
-            . ' style="' . Text::esc(implode(';', $style)) . '"';
+            . $bits['data']
+            . ' style="' . Text::esc(implode(';', $bits['style'])) . '"';
 
         $listLabel = '';
 
@@ -456,7 +595,7 @@ final class Renderer
             $html .= '<button type="button" role="tab" class="pf-tab' . ($isOn ? ' pf-active' : '') . ($extra !== '' ? ' ' . Text::esc($extra) : '') . '"'
                 . ' id="' . Text::esc($id) . '-btn" aria-selected="' . ($isOn ? 'true' : 'false') . '" aria-controls="' . Text::esc($id) . '"'
                 . ' tabindex="' . ($isOn ? '0' : '-1') . '"' . $st . '>'
-                . '<span class="pf-title">' . $title . '</span><span class="pf-icon" aria-hidden="true"></span></button>';
+                . '<span class="pf-title">' . $title . '</span>' . $this->badge($item) . '<span class="pf-icon" aria-hidden="true"></span></button>';
 
             $panes .= '<div class="pf-pane' . ($isOn ? ' pf-active' : '') . ($extra !== '' ? ' ' . Text::esc($extra) : '') . '" id="' . Text::esc($id) . '"'
                 . ' role="tabpanel" aria-labelledby="' . Text::esc($id) . '-btn"' . ($isOn ? '' : ' hidden') . $st . '>'

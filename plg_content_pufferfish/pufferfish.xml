@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.3.0</version>
+	<version>0.4.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -89,7 +89,37 @@
 					<option value="caret">PLG_CONTENT_PUFFERFISH_ICON_CARET</option>
 					<option value="none">PLG_CONTENT_PUFFERFISH_ICON_NONE</option>
 				</field>
-				<field name="anim" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_ANIM_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_ANIM_DESC" default="1" layout="joomla.form.field.radio.switcher">
+				<field name="anim" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_ANIM_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_ANIM_DESC" default="slide">
+					<option value="slide">PLG_CONTENT_PUFFERFISH_ANIM_SLIDE</option>
+					<option value="fade">PLG_CONTENT_PUFFERFISH_ANIM_FADE</option>
+					<option value="snap">PLG_CONTENT_PUFFERFISH_ANIM_SNAP</option>
+				</field>
+				<field name="tabs_anim" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_TABSANIM_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_TABSANIM_DESC" default="snap">
+					<option value="snap">PLG_CONTENT_PUFFERFISH_ANIM_SNAP</option>
+					<option value="fade">PLG_CONTENT_PUFFERFISH_ANIM_FADE</option>
+				</field>
+				<field name="numbered" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_NUMBERED_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_NUMBERED_DESC" default="0" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+			</fieldset>
+			<fieldset name="behavior" label="PLG_CONTENT_PUFFERFISH_FIELDSET_BEHAVIOR">
+				<field name="remember" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_REMEMBER_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_REMEMBER_DESC" default="0" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="remember_days" type="number" label="PLG_CONTENT_PUFFERFISH_FIELD_REMEMBERDAYS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_REMEMBERDAYS_DESC" default="30" min="1" max="365" step="1" filter="integer" showon="remember:1"/>
+				<field name="controls" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_CONTROLS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_CONTROLS_DESC" default="0" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="controls_open" type="text" label="PLG_CONTENT_PUFFERFISH_FIELD_CONTROLSOPEN_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_CONTROLSOPEN_DESC" default="" filter="string" showon="controls:1"/>
+				<field name="controls_close" type="text" label="PLG_CONTENT_PUFFERFISH_FIELD_CONTROLSCLOSE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_CONTROLSCLOSE_DESC" default="" filter="string" showon="controls:1"/>
+				<field name="hash" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_HASH_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_HASH_DESC" default="0" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="copylink" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_COPYLINK_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_COPYLINK_DESC" default="0" layout="joomla.form.field.radio.switcher">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>

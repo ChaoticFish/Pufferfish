@@ -11,7 +11,7 @@ Within 30 days…
 {/accordion}
 ```
 
-- **Version:** 0.3.0 (test build, not published)
+- **Version:** 0.4.0 (test build, not published)
 - **Requires:** Joomla 5 and 6, PHP 8.2+
 - **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish` and the editor button `plg_editors-xtd_pufferfish`
 - **Dependencies:** none. No Bootstrap, no jQuery, no CDN: the markup, styles and script are Pufferfish's own, so it works the same with or without Bootstrap on your template.
@@ -22,7 +22,7 @@ Within 30 days…
 
 ## Install
 
-1. Install `pkg_pufferfish-0.3.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
+1. Install `pkg_pufferfish-0.4.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
 2. Put a tag in an article. For Custom HTML modules, set **Advanced → Prepare Content = Yes**.
 3. Settings: **System → Plugins → Content - Pufferfish**.
 
@@ -74,7 +74,12 @@ Values the plugin wouldn't accept (a bad name, accent, class, label or breakpoin
 | `density=` | `compact`, `cozy`, `roomy` |
 | `round=` | `none`, `sm`, `md`, `pill` |
 | `icon=` | `chevron`, `plus`, `caret`, `none` |
-| `anim=off` | no slide animation (visitors who ask for less motion never get it) |
+| `anim=` | how a panel appears: `slide` (accordion default), `fade`, or `snap` (instant, and the tabs default). `off` means `snap`. Tabs can't slide. Visitors whose device asks for less motion always get `snap`. |
+| `numbered` / `nonumbered` | 1., 2., 3. before each title |
+| `remember` / `noremember` | keep the open panels (or the chosen tab) in the visitor's own browser and bring them back next visit |
+| `hash` / `nohash` | write `#panel-id` into the address when a visitor opens a panel, so the address can be shared |
+| `controls` / `nocontrols` | Open all and Close all buttons (accordions that open several panels, so use it with `multi`) |
+| `copylink` / `nocopylink` | a small `#` button in each accordion header that copies a link straight to that panel |
 | `print=off` | don't open every panel when printing |
 | `label=` | a name for the block, read by screen readers |
 
@@ -114,12 +119,25 @@ The accordion mode moves the same buttons and panes, so ids and links keep worki
 
 ### Panel options
 
-`open`, `id=`, `class=`, `accent=`. Tabs take the same four.
+`open`, `id=`, `class=`, `accent=`, `badge=`. Tabs take the same five.
 
 ```
 {panel Shipping|id=ship,open}
 {panel Warranty|accent=orange}
+{panel Returns|badge=New}
+{panel Gifts|badge="Almost done"}
 ```
+
+`badge=` puts a small label beside the title. Plain text only, 24 characters at most.
+
+### Behavior
+
+Every on/off option above can also be written `name=on` or `name=off`, and each has a site default under the plugin's **Behavior** tab (the tag always wins). All of them are off to begin with.
+
+- **Links.** A link or address ending in `#panel-id` always opens that panel, any tabs or panels around it, and scrolls to it, whether or not `hash` is on. Other `#anchors` are left alone. `hash` only adds the other direction: the address follows what the visitor opens (it replaces the address, so Back isn't filled up).
+- **Remember** is stored only in the visitor's own browser (`localStorage`, nothing goes to the server) under the page address and the block's id, so give blocks you want remembered a name (`{accordion faq:remember}`). Entries older than the site's "Forget after (days)" setting (30 by default) are ignored and removed. If a page also has a `#link`, the link is applied after what was remembered.
+- **Open all / Close all** are added by the script, so they don't show without it. Their words are editable in the plugin settings. Asking for `controls` on a block that only opens one panel at a time leaves the buttons out and tells editors why.
+- **Copy-link** uses the browser's clipboard and falls back to putting the link in the address bar. If Wayfin's heading link is on the same heading, the two sit side by side.
 
 ### Nesting and differentiating
 
@@ -173,7 +191,7 @@ Stable class names: `.pf`, `.pf-accordion`, `.pf-item`, `.pf-head`, `.pf-btn`, `
 
 ## For developers
 
-Events (bubble from the block): accordions send `pufferfish:open` and `pufferfish:close`; tabs send `pufferfish:tab`. Details are `{ id, name, index, label, source }`, plus `open` (true or false) on `pufferfish:tab`.
+Events (bubble from the block): accordions send `pufferfish:open` and `pufferfish:close`; tabs send `pufferfish:tab`. Details are `{ id, name, index, label, source }`, plus `open` (true or false) on `pufferfish:tab`. `source` says what caused it: `click`, `keyboard`, `controls`, `hash` (a link), `remember` (restored from last visit), `init`, or `api`.
 
 ```js
 Pufferfish.open('faq-shipping');   // opens a panel or shows a tab (and the panels around it)
@@ -184,15 +202,24 @@ Pufferfish.init(someElement);      // set up blocks added to the page later
 
 ---
 
-## What 0.3 does and doesn't do
+## What 0.4 does and doesn't do
 
-Does: an editor button for accordions and tabs (with Copy), accordions and tabs, eight looks (Boxed, Simple, Line, Cards, Pills, Chaos, Dark, Bare) for both, tab strips on top or at the side, four ways to handle a phone, nesting to three levels (tabs in accordions and the other way around), class and accent per block and panel, density and radius, keyboard (Tab, Enter, Space, arrows, Home, End), slide animation on accordions with reduced-motion respected, print shows every panel under its title, no-JavaScript shows every panel, Smart Search indexes panel text as plain headings and text, feeds and raw output get plain headings and text.
+Does: slide, fade or snap reveals, remember state, Open all and Close all, hash and deep links (through nested tabs and panels), copy-link, numbered panels, badges, and everything in 0.3: an editor button for accordions and tabs (with Copy), accordions and tabs, eight looks (Boxed, Simple, Line, Cards, Pills, Chaos, Dark, Bare) for both, tab strips on top or at the side, four ways to handle a phone, nesting to three levels (tabs in accordions and the other way around), class and accent per block and panel, density and radius, keyboard (Tab, Enter, Space, arrows, Home, End), slide animation on accordions with reduced-motion respected, print shows every panel under its title, no-JavaScript shows every panel, Smart Search indexes panel text as plain headings and text, feeds and raw output get plain headings and text.
 
-Not yet (accepted now, ignored with a note, arriving in later versions): fade and snap effects (0.4), remember state, controls, hash links, copy-link, numbered panels (0.4), search opening closed panels (0.5), Wayfin (0.6), panels from articles (0.7), FontAwesome and custom icons (0.8), tooltips (0.9).
+Not yet (accepted now, ignored with a note, arriving in later versions): search opening closed panels (0.5), Wayfin (0.6), panels from articles (0.7), FontAwesome and custom icons (0.8), tooltips (0.9).
 
 ---
 
 ## Changelog
+
+### 0.4.0 (test build)
+
+- Reveal effects: `anim=slide|fade|snap` (tabs: `fade|snap`), with site defaults for accordions and tabs. Reduced-motion visitors always get snap.
+- Remember what a visitor opened (browser-only, expires after a set number of days), `#panel-id` deep links that open the panels and tabs around the target and scroll to it, and `hash` to keep the address in step.
+- Open all / Close all buttons, copy-link buttons, numbered sections, and panel badges.
+- Every on/off option takes `name`, `noname` or `name=on|off`, with a site default under a new **Behavior** tab.
+- The editor button gets the effect, the on/off options and a badge field.
+- The old Slide animation on/off setting still works: on becomes Slide, off becomes Snap.
 
 ### 0.3.0 (test build)
 

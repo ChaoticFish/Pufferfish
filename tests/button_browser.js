@@ -125,6 +125,34 @@ const open = async (p, url) => {
   await p.click(`${D} .pfp-reset`);
   ok((await tagText(p)).startsWith('{accordion}\n{panel Section 1}') && await p.evaluate(() => document.querySelectorAll('dialog.pfp .pfp-pl-list li').length) === 3, 'Reset restores the start', await tagText(p));
 
+  // Stage 4 options
+  await p.evaluate(() => document.querySelectorAll('dialog.pfp details').forEach((d) => { d.open = true; }));
+  await label('Reveal effect').locator('select').selectOption('fade');
+  await label('Number the sections').locator('select').selectOption('on');
+  await label('Remember what the visitor opened').locator('select').selectOption('on');
+  await label('Update the address when opened').locator('select').selectOption('off');
+  ok((await tagText(p)).split('\n')[0] === '{accordion:anim=fade,remember,nohash,numbered}', 'effect and on/off options in the head', (await tagText(p)).split('\n')[0]);
+  ok(await label('Open all / Close all buttons').evaluate((f) => !f.hidden) && await label('Copy-link button on each section').evaluate((f) => !f.hidden), 'accordion shows controls and copy-link');
+  await label('Open all / Close all buttons').locator('select').selectOption('on');
+  await label('Copy-link button on each section').locator('select').selectOption('on');
+  ok((await tagText(p)).split('\n')[0] === '{accordion:anim=fade,remember,nohash,numbered,controls,copylink}', 'controls and copy-link in the head', (await tagText(p)).split('\n')[0]);
+  await p.fill(`${D} .pfp-pl-form input[type=text] >> nth=3`, 'New!');
+  await p.fill(`${D} .pfp-pl-form input[type=text] >> nth=0`, 'Fifth');
+  await p.click(`${D} .pfp-pl-actions .btn >> nth=0`);
+  ok((await tagText(p)).includes('{panel Fifth|badge=New!}'), 'panel badge in the tags', await tagText(p));
+  await p.fill(`${D} .pfp-pl-form input[type=text] >> nth=0`, 'Sixth');
+  await p.fill(`${D} .pfp-pl-form input[type=text] >> nth=3`, 'a|b');
+  await p.click(`${D} .pfp-pl-actions .btn >> nth=0`);
+  ok(await p.evaluate(() => document.querySelectorAll('dialog.pfp .pfp-pl-list li').length) === 4 && (await p.evaluate(() => document.querySelector('dialog.pfp .pfp-pl-form').textContent.includes('Left out') || document.querySelector('dialog.pfp .pfp-pl-form').textContent.includes("Can't contain"))), 'bad badge refused with a message');
+  await p.fill(`${D} .pfp-pl-form input[type=text] >> nth=3`, '');
+  await p.check(`${D} input[value=tabs]`);
+  ok((await tagText(p)).split('\n')[0] === '{tabs:anim=fade,remember,nohash,numbered}', 'tabs keep the shared options and drop controls and copy-link', (await tagText(p)).split('\n')[0]);
+  ok(await label('Open all / Close all buttons').evaluate((f) => f.hidden) && await label('Copy-link button on each section').evaluate((f) => f.hidden), 'tabs hide controls and copy-link');
+  ok(await p.evaluate(() => { const o = [...document.querySelectorAll('dialog.pfp select option')].find((x) => x.value === 'slide'); return o.disabled && o.hidden; }), 'tabs cannot pick Slide');
+  await label('Reveal effect').locator('select').selectOption('');
+  ok(await p.evaluate(() => [...document.querySelectorAll('dialog.pfp .pfp-field')].some((f) => /Reveal effect/.test(f.textContent) && f.querySelector('select').options[0].textContent.startsWith('Site default'))), 'effect has a site default entry');
+  await p.click(`${D} .pfp-reset`);
+
   // insert
   await p.check(`${D} input[value=tabs]`);
   await label('Name').locator('input').fill('t1');

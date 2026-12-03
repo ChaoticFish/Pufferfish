@@ -1,4 +1,4 @@
-/*! Pufferfish 0.3.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.4.0 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -19,12 +19,35 @@
     return ((t || x.btn).textContent || '').trim();
   };
 
-  /** Show or hide a panel with a short height slide, unless motion is off. */
-  const slide = (rec, p, show, animate) => {
+  /** Sources that change a panel without anything moving: restoring a saved state or arriving on a link. */
+  const quiet = (source) => source === 'init' || source === 'remember' || source === 'hash';
+
+  /** Sources that come from a visitor pressing something on the widget itself. */
+  const user = (source) => source === 'click' || source === 'keyboard' || source === 'menu';
+
+  /** The reveal effect for a block: slide, fade or snap. Older markup said off, which is snap. */
+  const effectOf = (root, fallback) => {
+    const v = root.getAttribute('data-pf-anim');
+    if (v === 'slide' || v === 'fade' || v === 'snap') return v;
+    return v === 'off' ? 'snap' : fallback;
+  };
+
+  /** Show or hide a panel: slide its height, fade it, or just switch it. Motion is skipped when asked for less, and when quiet. */
+  const reveal = (rec, p, show, effect, still) => {
     if (rec.anim) { rec.anim.cancel(); rec.anim = null; }
 
-    if (!animate || reduce.matches || !p.animate) {
+    if (still || effect === 'snap' || reduce.matches || !p.animate) {
       p.hidden = !show;
+      return;
+    }
+
+    let a;
+    if (effect === 'fade') {
+      if (show) p.hidden = false;
+      a = p.animate(show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: show ? 200 : 150, easing: 'ease' });
+      rec.anim = a;
+      a.oncancel = () => { if (rec.anim === a) rec.anim = null; };
+      a.onfinish = () => { if (!show && rec.anim === a) p.hidden = true; if (rec.anim === a) rec.anim = null; };
       return;
     }
 
@@ -32,12 +55,93 @@
     if (show) p.hidden = false;
     const h = show ? p.getBoundingClientRect().height : h0;
     p.style.overflow = 'hidden';
-    const a = p.animate(show ? [{ height: '0px' }, { height: `${h}px` }] : [{ height: `${h}px` }, { height: '0px' }], { duration: show ? 220 : 180, easing: 'ease' });
+    a = p.animate(show ? [{ height: '0px' }, { height: `${h}px` }] : [{ height: `${h}px` }, { height: '0px' }], { duration: show ? 220 : 180, easing: 'ease' });
     rec.anim = a;
     // A cancelled animation must not clear a newer one's bookkeeping.
     const done = () => { if (rec.anim === a) { p.style.overflow = ''; rec.anim = null; } };
     a.oncancel = done;
     a.onfinish = () => { if (!show && rec.anim === a) p.hidden = true; done(); };
+  };
+
+  // ---- remembered state (the visitor's own browser only) ----
+
+  const KEY = 'pufferfish:';
+  const DAY = 864e5;
+  const storeKey = (w) => `${KEY}${location.pathname}:${w.root.id}`;
+
+  const readStore = (key) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key));
+      return v && typeof v === 'object' ? v : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const writeStore = (key, v) => {
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* storage blocked: it works for this visit only */ }
+  };
+
+  /** A saved state that is still fresh, or null. */
+  const saved = (w) => {
+    if (!w.days) return null;
+    const v = readStore(storeKey(w));
+    return v && v.t && Date.now() - v.t <= w.days * DAY ? v : null;
+  };
+
+  /** Remove saved states older than the days they were saved with. */
+  const prune = () => {
+    try {
+      const now = Date.now();
+      for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(KEY) === 0) {
+          const v = readStore(k);
+          if (!v || !v.t || now - v.t > (v.d || 30) * DAY) localStorage.removeItem(k);
+        }
+      }
+    } catch (e) { /* nothing to prune */ }
+  };
+
+  // ---- the address bar ----
+
+  const setHash = (id) => {
+    try { history.replaceState(null, '', `#${id}`); } catch (e) { /* not allowed here */ }
+  };
+
+  const clearHash = (id) => {
+    try {
+      if (location.hash === `#${id}`) history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) { /* not allowed here */ }
+  };
+
+  /** After a panel changes: save it, and keep the address in step when the block asks for that. */
+  const persist = (w, x, on, source) => {
+    if (w.days && source !== 'init' && source !== 'remember') writeStore(storeKey(w), w.snapshot());
+    if (w.hashOn && user(source)) {
+      if (on) setHash(x.panel.id);
+      else clearHash(x.panel.id);
+    }
+  };
+
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) { /* fall through to the old way */ }
+    try {
+      const t = document.createElement('textarea');
+      t.value = text;
+      t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;opacity:0;top:0';
+      document.body.append(t);
+      t.select();
+      const ok = document.execCommand('copy');
+      t.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
   };
 
   /** Up, Down, Home and End move between header buttons. Returns the index to focus, or -1. */
@@ -53,9 +157,12 @@
     constructor(root) {
       this.root = root;
       this.multi = root.hasAttribute('data-pf-multi');
-      this.animate = root.getAttribute('data-pf-anim') !== 'off';
+      this.effect = effectOf(root, 'slide');
+      this.days = parseInt(root.getAttribute('data-pf-remember'), 10) || 0;
+      this.hashOn = root.hasAttribute('data-pf-hash');
       this.items = kids(root, 'pf-item').map((item) => ({
         item,
+        head: item.querySelector(':scope > .pf-head'),
         btn: item.querySelector(':scope > .pf-head > .pf-btn'),
         panel: item.querySelector(':scope > .pf-body'),
       })).filter((x) => x.btn && x.panel);
@@ -65,6 +172,72 @@
         x.btn.addEventListener('click', () => this.toggle(x, 'click'));
         x.btn.addEventListener('keydown', (e) => this.key(e, x));
       });
+
+      this.controls();
+      if (root.hasAttribute('data-pf-copylink')) this.links();
+      this.restore();
+    }
+
+    /** Open all / Close all, for blocks that can have several open. */
+    controls() {
+      const bar = kids(this.root, 'pf-controls')[0];
+      if (!bar || !this.multi) return;
+      bar.hidden = false;
+      const live = bar.querySelector('.pf-live');
+      bar.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pf-ctl]');
+        if (!b) return;
+        const on = b.getAttribute('data-pf-ctl') === 'open';
+        this.items.forEach((x) => (on ? this.open(x, 'controls') : this.close(x, 'controls')));
+        if (live) {
+          live.textContent = '';
+          const said = bar.getAttribute(on ? 'data-pf-said-open' : 'data-pf-said-closed') || '';
+          setTimeout(() => { live.textContent = said; }, 30);
+        }
+      });
+    }
+
+    /** A copy-link button in each header. */
+    links() {
+      const tpl = this.root.getAttribute('data-pf-link-label') || 'Copy link to %s';
+      const done = this.root.getAttribute('data-pf-link-copied') || 'Link copied';
+      const live = document.createElement('span');
+      live.className = 'pf-live';
+      live.setAttribute('role', 'status');
+      this.root.append(live);
+      this.items.forEach((x) => {
+        if (!x.head) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pf-link';
+        b.setAttribute('aria-label', tpl.replace('%s', labelOf(x)));
+        x.head.append(b);
+        x.head.classList.add('pf-has-link');
+        b.addEventListener('click', async () => {
+          const id = x.panel.id;
+          const ok = await copyText(`${location.origin}${location.pathname}${location.search}#${id}`);
+          if (!ok) setHash(id); // the address bar is the next best thing to copy from
+          b.classList.add('pf-copied');
+          live.textContent = '';
+          setTimeout(() => { live.textContent = ok ? done : ''; }, 30);
+          clearTimeout(b.timer);
+          b.timer = setTimeout(() => { b.classList.remove('pf-copied'); live.textContent = ''; }, 1800);
+        });
+      });
+    }
+
+    snapshot() {
+      return { o: this.items.filter((x) => this.isOpen(x)).map((x) => x.panel.id), t: Date.now(), d: this.days };
+    }
+
+    /** Bring back what the visitor had open last time. */
+    restore() {
+      const v = saved(this);
+      if (!v || !Array.isArray(v.o)) return;
+      let want = v.o.filter((id) => this.items.some((x) => x.panel.id === id));
+      if (!this.multi) want = want.slice(0, 1);
+      this.items.forEach((x) => { if (this.isOpen(x) && !want.includes(x.panel.id)) this.close(x, 'remember'); });
+      this.items.forEach((x) => { if (!this.isOpen(x) && want.includes(x.panel.id)) this.open(x, 'remember'); });
     }
 
     isOpen(x) {
@@ -81,14 +254,14 @@
         this.items.forEach((o) => { if (o !== x && this.isOpen(o)) this.close(o, source); });
       }
       this.set(x, true);
-      slide(x, x.panel, true, this.animate);
+      reveal(x, x.panel, true, this.effect, quiet(source));
       this.announce('open', x, source);
     }
 
     close(x, source) {
       if (!this.isOpen(x)) return;
       this.set(x, false);
-      slide(x, x.panel, false, this.animate);
+      reveal(x, x.panel, false, this.effect, quiet(source));
       this.announce('close', x, source);
     }
 
@@ -105,6 +278,7 @@
         label: labelOf(x),
         source: source || 'click',
       });
+      persist(this, x, name === 'open', source);
     }
 
     key(e, x) {
@@ -128,7 +302,9 @@
       this.root = root;
       this.nav = kids(root, 'pf-nav')[0];
       this.wrap = kids(root, 'pf-panes')[0];
-      this.animate = root.getAttribute('data-pf-anim') !== 'off';
+      this.effect = effectOf(root, 'snap');
+      this.days = parseInt(root.getAttribute('data-pf-remember'), 10) || 0;
+      this.hashOn = root.hasAttribute('data-pf-hash');
       this.manual = root.hasAttribute('data-pf-manual');
       const ph = root.getAttribute('data-pf-phone') || 'accordion';
       this.phone = ph === 'accordion' ? 'acc' : ph;
@@ -154,6 +330,20 @@
       else if (this.mq.addListener) this.mq.addListener(on);
       this.layout();
       this.focusables();
+      this.restore();
+    }
+
+    snapshot() {
+      const x = this.items[this.active];
+      return { a: x ? x.panel.id : '', t: Date.now(), d: this.days };
+    }
+
+    /** Bring back the tab the visitor had last time. */
+    restore() {
+      const v = saved(this);
+      if (!v || !v.a) return;
+      const x = this.items.find((o) => o.panel.id === v.a);
+      if (x && !this.isOpen(x)) this.open(x, 'remember');
     }
 
     // ---- state ----
@@ -190,6 +380,7 @@
         source: source || 'click',
         open,
       });
+      persist(this, x, open, source);
     }
 
     /** Make one tab the current one. */
@@ -206,6 +397,10 @@
         o.panel.classList.toggle('pf-active', on);
         if (this.mode !== 'stack') o.panel.hidden = !on;
       });
+      if (changed && this.effect === 'fade' && !quiet(source) && !reduce.matches && this.mode !== 'stack' && x.panel.animate) {
+        if (x.fade) x.fade.cancel();
+        x.fade = x.panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
+      }
       if (this.select) this.select.value = String(i);
       if (this.mode === 'scroll' && source !== 'init' && x.btn.scrollIntoView) x.btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (focus) x.btn.focus();
@@ -219,7 +414,7 @@
       if (on) this.items.forEach((o) => { if (o !== x && this.isOpen(o)) this.expand(o, false, source); });
       x.btn.setAttribute('aria-expanded', on ? 'true' : 'false');
       x.item.classList.toggle('pf-open', on);
-      slide(x, x.panel, on, this.animate);
+      reveal(x, x.panel, on, this.effect, quiet(source));
       this.active = on ? x.index : (this.active === x.index ? -1 : this.active);
       this.announce(x, on, source);
     }
@@ -437,8 +632,28 @@
     return hit.w.isOpen(hit.x) ? close(id, source) : open(id, source);
   };
 
-  window.Pufferfish = { version: '0.3.0', init, open, close, toggle };
+  /** A #panel-id in the address opens that panel (and the ones around it) and scrolls to it. Other anchors are left alone. */
+  const arrive = () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    const hit = id ? find(id) : null;
+    if (!hit) return;
+    open(id, 'hash');
+    requestAnimationFrame(() => {
+      const el = hit.x.btn.offsetParent !== null ? hit.x.btn : hit.w.root;
+      if (el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+    });
+  };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => init());
-  else init();
+  window.Pufferfish = { version: '0.4.0', init, open, close, toggle };
+
+  const boot = () => {
+    init();
+    prune();
+    arrive();
+    window.addEventListener('hashchange', arrive);
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

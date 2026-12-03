@@ -35,8 +35,8 @@ ok(buildTag(s).text.endsWith('{/tabs}'), 'tabs close with {/tabs}');
 // options and order
 s = defaultState('accordion');
 s.name = 'faq'; s.look = 'line'; s.opts.mode = 'multi'; s.opts.open = 'all'; s.opts.h = '4'; s.opts.density = 'roomy'; s.opts.round = 'pill'; s.opts.icon = 'plus';
-s.opts.accent = 'Teal'; s.opts.class = 'big  wide'; s.opts.label = 'Questions here'; s.opts.animOff = true; s.opts.printOff = true;
-eq(buildTag(s).text.split('\n')[0], '{accordion faq:multi,open=all,h=4,density=roomy,round=pill,icon=plus,accent=teal,class="big wide",label="Questions here",anim=off,print=off|line}', 'accordion head with every option');
+s.opts.accent = 'Teal'; s.opts.class = 'big  wide'; s.opts.label = 'Questions here'; s.opts.anim = 'fade'; s.opts.numbered = 'on'; s.opts.remember = 'on'; s.opts.hash = 'off'; s.opts.controls = 'on'; s.opts.copylink = 'off'; s.opts.printOff = true;
+eq(buildTag(s).text.split('\n')[0], '{accordion faq:multi,open=all,h=4,density=roomy,round=pill,icon=plus,accent=teal,class="big wide",label="Questions here",anim=fade,remember,nohash,numbered,controls,nocopylink,print=off|line}', 'accordion head with every option');
 ok(buildTag(s).text.endsWith('{/accordion faq}'), 'named close tag');
 
 s = defaultState('tabs');
@@ -67,13 +67,35 @@ ok(accentOk('#abc') && accentOk('#05B5C3') && accentOk('primary') && !accentOk('
 s = defaultState('accordion'); s.look = 'nope'; ok(!buildTag(s).text.includes('|nope'), 'unknown look is left out');
 
 // round trip through the real PHP parser: no notes, every title found
+// Stage 4 builder rules
+{
+  const t4 = defaultState('tabs');
+  t4.opts.anim = 'slide'; t4.opts.controls = 'on'; t4.opts.copylink = 'on'; t4.opts.remember = 'off';
+  eq(buildTag(t4).text.split('\n')[0], '{tabs:noremember}', 'tabs drop slide, controls and copylink');
+  t4.opts.anim = 'snap';
+  eq(buildTag(t4).text.split('\n')[0], '{tabs:anim=snap,noremember}', 'tabs can snap');
+  const a4 = defaultState('accordion');
+  a4.opts.anim = 'bogus'; a4.opts.numbered = 'maybe';
+  eq(buildTag(a4).text.split('\n')[0], '{accordion}', 'unknown effect and flag values are left out');
+  a4.panels[0].badge = 'New'; a4.panels[1].badge = 'Almost done'; a4.panels[2].badge = '  ';
+  const l4 = buildTag(a4).text.split('\n');
+  eq(l4[1], '{panel Section 1|badge=New}', 'panel badge');
+  eq(l4[3], '{panel Section 2|badge="Almost done"}', 'badge with a space is quoted');
+  eq(l4[5], '{panel Section 3}', 'blank badge is left out');
+  a4.panels[0].badge = 'x'.repeat(25);
+  ok(buildTag(a4).errors.badge === true && !buildTag(a4).text.includes('badge=xxxx'), 'long badge flagged and left out');
+  a4.panels[0].badge = 'a|b';
+  ok(buildTag(a4).errors.badge === true, 'badge with a bar flagged');
+}
+
 const cases = [];
 const mk = (f) => { const st = defaultState('accordion'); f(st); cases.push(st); };
 mk(() => {});
 mk((st) => { st.type = 'tabs'; });
-mk((st) => { st.type = 'tabs'; st.name = 'specs'; st.look = 'pills'; st.opts = { ...st.opts, pos: 'end', align: 'fill', manual: true, phone: 'scroll', bp: '900', h: '2', density: 'compact', round: 'sm', icon: 'caret', accent: '#abc', class: 'x y', label: 'Specs, all', animOff: true, printOff: true }; st.panels[1].open = true; });
+mk((st) => { st.type = 'tabs'; st.name = 'specs'; st.look = 'pills'; st.opts = { ...st.opts, pos: 'end', align: 'fill', manual: true, phone: 'scroll', bp: '900', h: '2', density: 'compact', round: 'sm', icon: 'caret', accent: '#abc', class: 'x y', label: 'Specs, all', anim: 'fade', numbered: 'on', remember: 'on', hash: 'on', printOff: true }; st.panels[1].open = true; });
 mk((st) => { st.name = 'faq'; st.look = 'chaos'; st.opts = { ...st.opts, mode: 'multi', open: 'none', h: '5', icon: 'none', accent: 'orange' }; st.panels[0].id = 'one'; st.panels[0].accent = 'purple'; st.panels[2].open = true; });
 mk((st) => { st.look = 'dark'; st.panels = [{ title: 'Why: because', id: '', accent: '', open: false }, { title: 'Ships | fast', id: 'a-b_c', accent: 'primary', open: true }]; });
+mk((st) => { st.opts = { ...st.opts, mode: 'multi', controls: 'on', copylink: 'on', numbered: 'on', anim: 'fade' }; st.panels[1].badge = 'Almost done'; st.panels[0].badge = 'New'; });
 for (const look of ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare']) for (const type of ['accordion', 'tabs']) mk((st) => { st.type = type; st.look = look; });
 const out = spawnSync('php', [join(here, 'roundtrip.php')], { input: JSON.stringify(cases.map((c) => buildTag(c).html)), encoding: 'utf8' });
 ok(out.status === 0, 'php round trip ran', out.stderr);
@@ -88,6 +110,8 @@ rt.forEach((r, i) => {
 });
 eq(rt[2].html.includes('pf-pos-end') && rt[2].html.includes('data-pf-phone="scroll"') && rt[2].html.includes('data-pf-bp="900"') && rt[2].html.includes('data-pf-manual'), true, 'round trip: tab options reach the markup');
 ok(rt[3].html.includes('pf-look-chaos') && rt[3].html.includes('data-pf-multi'), 'round trip: accordion options reach the markup');
+ok(rt[5].html.includes('pf-controls') && rt[5].html.includes('data-pf-copylink') && rt[5].html.includes('pf-numbered') && rt[5].html.includes('data-pf-anim="fade"') && rt[5].html.includes('<span class="pf-badge">Almost done</span>'), 'round trip: Stage 4 options and badges reach the markup');
+ok(rt[2].html.includes('data-pf-remember') && rt[2].html.includes('data-pf-hash') && rt[2].html.includes('pf-numbered') && rt[2].html.includes('data-pf-anim="fade"'), 'round trip: tabs take the Stage 4 flags');
 ok(rt[4].titles.includes('Ships | fast'), 'round trip: escaped bar comes back as a bar', JSON.stringify(rt[4].titles));
 
 // strings: the script's English list, the PHP list handed to Joomla.Text, and the language file agree
