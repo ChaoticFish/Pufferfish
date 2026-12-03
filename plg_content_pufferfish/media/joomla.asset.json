@@ -1,0 +1,22 @@
+{
+  "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
+  "name": "plg_content_pufferfish",
+  "version": "0.1.0",
+  "description": "Pufferfish accordions, tabs and tooltips",
+  "license": "GPL-2.0-or-later",
+  "assets": [
+    {
+      "name": "plg_content_pufferfish.pufferfish",
+      "type": "style",
+      "uri": "plg_content_pufferfish/pufferfish.min.css"
+    },
+    {
+      "name": "plg_content_pufferfish.pufferfish",
+      "type": "script",
+      "uri": "plg_content_pufferfish/pufferfish.min.js",
+      "attributes": {
+        "defer": true
+      }
+    }
+  ]
+}
