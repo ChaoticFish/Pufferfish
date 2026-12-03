@@ -11,9 +11,9 @@ Within 30 days…
 {/accordion}
 ```
 
-- **Version:** 0.2.0 (test build, not published)
+- **Version:** 0.3.0 (test build, not published)
 - **Requires:** Joomla 5 and 6, PHP 8.2+
-- **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish`
+- **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish` and the editor button `plg_editors-xtd_pufferfish`
 - **Dependencies:** none. No Bootstrap, no jQuery, no CDN: the markup, styles and script are Pufferfish's own, so it works the same with or without Bootstrap on your template.
 - **Prefix:** `pf-` on the site
 - **License:** GPL-2.0-or-later
@@ -22,11 +22,24 @@ Within 30 days…
 
 ## Install
 
-1. Install `pkg_pufferfish-0.2.0.zip` from **System → Install → Extensions**. The plugin is switched on the first time it is installed, and sits just after Chaos Filet if that is installed. It works in either order.
+1. Install `pkg_pufferfish-0.3.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
 2. Put a tag in an article. For Custom HTML modules, set **Advanced → Prepare Content = Yes**.
 3. Settings: **System → Plugins → Content - Pufferfish**.
 
 Use **CodeMirror** or **None** as the editor for the most reliable results. TinyMCE often strips code, and may mangle HTML placed inside panels. The tags themselves are plain text.
+
+---
+
+## The editor button
+
+A **Pufferfish** button appears with the editor's other buttons (TinyMCE: the **CMS Content** menu; CodeMirror and Editor - None: below the editor). It builds an accordion or tabs without typing the tags.
+
+1. Pick **Accordion** or **Tabs**.
+2. List the sections: title, an optional id and accent, and whether it starts open. Add, edit, reorder (↑ ↓) and remove. It starts with three placeholder sections.
+3. Set the block's name and look, then any style or behavior options (the number of options you changed shows on each group). Anything left alone follows your site settings, and the popup shows what that is.
+4. **Insert** puts the tags in the editor as plain lines (no `<p>` wrappers), with `Section text here.` under every section to replace. **Copy** copies the same tags as plain text for a Custom HTML module or a field without editor buttons.
+
+Values the plugin wouldn't accept (a bad name, accent, class, label or breakpoint) are flagged and left out of the tags until fixed. People who can create or edit articles, or edit modules, see the button. To hide it, turn the plugin **Button - Pufferfish** off, or list `pufferfish` under the editor's disabled buttons.
 
 ---
 
@@ -171,15 +184,20 @@ Pufferfish.init(someElement);      // set up blocks added to the page later
 
 ---
 
-## What 0.2 does and doesn't do
+## What 0.3 does and doesn't do
 
-Does: accordions and tabs, eight looks (Boxed, Simple, Line, Cards, Pills, Chaos, Dark, Bare) for both, tab strips on top or at the side, four ways to handle a phone, nesting to three levels (tabs in accordions and the other way around), class and accent per block and panel, density and radius, keyboard (Tab, Enter, Space, arrows, Home, End), slide animation on accordions with reduced-motion respected, print shows every panel under its title, no-JavaScript shows every panel, Smart Search indexes panel text as plain headings and text, feeds and raw output get plain headings and text.
+Does: an editor button for accordions and tabs (with Copy), accordions and tabs, eight looks (Boxed, Simple, Line, Cards, Pills, Chaos, Dark, Bare) for both, tab strips on top or at the side, four ways to handle a phone, nesting to three levels (tabs in accordions and the other way around), class and accent per block and panel, density and radius, keyboard (Tab, Enter, Space, arrows, Home, End), slide animation on accordions with reduced-motion respected, print shows every panel under its title, no-JavaScript shows every panel, Smart Search indexes panel text as plain headings and text, feeds and raw output get plain headings and text.
 
-Not yet (accepted now, ignored with a note, arriving in later versions): editor button (0.3), remember state, controls, hash links, copy-link, numbered panels (0.4), search opening closed panels (0.5), Wayfin (0.6), panels from articles (0.7), FontAwesome and custom icons (0.8), tooltips (0.9).
+Not yet (accepted now, ignored with a note, arriving in later versions): fade and snap effects (0.4), remember state, controls, hash links, copy-link, numbered panels (0.4), search opening closed panels (0.5), Wayfin (0.6), panels from articles (0.7), FontAwesome and custom icons (0.8), tooltips (0.9).
 
 ---
 
 ## Changelog
+
+### 0.3.0 (test build)
+
+- Editor button: build an accordion or tabs from a popup (section list with add, edit, reorder and remove; look, style and behavior options; the site's defaults shown), then Insert or Copy. Follows Joomla's dark admin theme.
+- The package now installs the button plugin too, switched on the first time it is installed (including on an update from 0.2).
 
 ### 0.2.0 (test build)
 

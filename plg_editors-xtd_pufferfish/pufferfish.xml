@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension method="upgrade" type="plugin" group="editors-xtd">
+	<name>PLG_EDITORS-XTD_PUFFERFISH</name>
+	<version>0.3.0</version>
+	<description>PLG_EDITORS-XTD_PUFFERFISH_XML_DESCRIPTION</description>
+	<author>Chaotic Fish Design</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Chaotic Fish Design</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>hello@chaoticfishdesign.com</authorEmail>
+	<authorUrl>https://chaoticfishdesign.com</authorUrl>
+	<namespace path="src">ChaoticFishDesign\Plugin\EditorsXtd\Pufferfish</namespace>
+	<files>
+		<folder plugin="pufferfish">services</folder>
+		<folder>src</folder>
+	</files>
+	<media destination="plg_editors_xtd_pufferfish" folder="media">
+		<folder>js</folder>
+	</media>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/plg_editors-xtd_pufferfish.ini</language>
+		<language tag="en-GB">en-GB/plg_editors-xtd_pufferfish.sys.ini</language>
+	</languages>
+</extension>

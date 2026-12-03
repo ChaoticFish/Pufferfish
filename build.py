@@ -19,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / 'dist'
 PLG = ROOT / 'plg_content_pufferfish'
+BTN = ROOT / 'plg_editors-xtd_pufferfish'
+BTN_JS = BTN / 'media/js/insert.js'
 MEDIA = PLG / 'media'
 JS = MEDIA / 'js/pufferfish.js'
 CSS = MEDIA / 'css/pufferfish.css'
@@ -36,7 +38,7 @@ def xml_version(path):
 
 
 def header_version(path):
-    m = re.search(r'/\*! Pufferfish ([0-9][^ |]*)', path.read_text(encoding='utf-8'))
+    m = re.search(r'/\*! Pufferfish (?:[A-Za-z ]+? )?([0-9][^ |]*)', path.read_text(encoding='utf-8'))
     return m.group(1) if m else None
 
 
@@ -47,12 +49,14 @@ def check_versions():
         'plugin pufferfish.xml': xml_version(PLG / 'pufferfish.xml'),
         'pufferfish.js header': header_version(JS),
         'pufferfish.css header': header_version(CSS),
+        'button plugin xml': xml_version(BTN / 'pufferfish.xml'),
+        'insert.js header': header_version(BTN_JS),
     }
     m = re.search(r'"version":\s*"([^"]+)"', (MEDIA / 'joomla.asset.json').read_text(encoding='utf-8'))
     found['joomla.asset.json'] = m.group(1) if m else None
     m = re.search(r"version: '([^']+)'", JS.read_text(encoding='utf-8'))
     found['pufferfish.js API version'] = m.group(1) if m else None
-    for p in [ROOT / 'script.php', *sorted(PLG.rglob('*.php'))]:
+    for p in [ROOT / 'script.php', *sorted(PLG.rglob('*.php')), *sorted(BTN.rglob('*.php'))]:
         m = re.search(r'@version\s+(\S+)', p.read_text(encoding='utf-8'))
         found[f'{p.relative_to(ROOT)} @version'] = m.group(1) if m else None
     bad = {k: v for k, v in found.items() if v != want}
@@ -93,12 +97,14 @@ def minify():
          '--comments', '/^!/', '-o', str(JS.with_suffix('.min.js').relative_to(ROOT))])
     run(['npx', '--yes', '-p', 'csso-cli@4', 'csso', str(CSS.relative_to(ROOT)), '--no-restructure',
          '-o', str(CSS.with_suffix('.min.css').relative_to(ROOT))])
+    run(['npx', '--yes', 'terser@5', str(BTN_JS.relative_to(ROOT)), '--compress', '--mangle',
+         '--comments', '/^!/', '-o', str(BTN_JS.with_suffix('.min.js').relative_to(ROOT))])
     head = re.match(r'/\*!.*?\*/', CSS.read_text(encoding='utf-8'), re.S).group(0)
     mini = CSS.with_suffix('.min.css')
     text = mini.read_text(encoding='utf-8')
     if not text.startswith('/*!'):
         mini.write_text(head + '\n' + text, encoding='utf-8')
-    print('✓ Minified pufferfish.js and pufferfish.css')
+    print('✓ Minified pufferfish.js, pufferfish.css and insert.js')
 
 
 def zip_dir(src, dest):
@@ -119,11 +125,14 @@ def build_zips(version):
     stage.mkdir(exist_ok=True)
     child = stage / 'plg_content_pufferfish.zip'
     zip_dir(PLG, child)
+    child2 = stage / 'plg_editors-xtd_pufferfish.zip'
+    zip_dir(BTN, child2)
 
     files = {
         'pkg_pufferfish.xml': (ROOT / 'pkg_pufferfish.xml').read_bytes(),
         'language/en-GB/pkg_pufferfish.sys.ini': (ROOT / 'language/en-GB/pkg_pufferfish.sys.ini').read_bytes(),
         'packages/plg_content_pufferfish.zip': child.read_bytes(),
+        'packages/plg_editors-xtd_pufferfish.zip': child2.read_bytes(),
     }
     expected = ',\n'.join(f"                    '{k}' => '{sha(v)}'" for k, v in sorted(files.items()))
     script = (ROOT / 'script.php').read_text(encoding='utf-8')
@@ -137,6 +146,7 @@ def build_zips(version):
         for k, v in files.items():
             z.writestr(k, v)
     child.unlink()
+    child2.unlink()
     stage.rmdir()
 
     src = DIST / f'pufferfish-{version}-source.zip'
@@ -153,7 +163,7 @@ def main():
     version = check_versions()
     check_css_order(CSS.read_text(encoding='utf-8'), 'pufferfish.css')
     print('✓ CSS properties in order')
-    for php in [ROOT / 'script.php', *sorted(PLG.rglob('*.php'))]:
+    for php in [ROOT / 'script.php', *sorted(PLG.rglob('*.php')), *sorted(BTN.rglob('*.php'))]:
         r = subprocess.run(['php', '-l', str(php)], capture_output=True, text=True)
         if r.returncode:
             fail(f'PHP syntax: {php.relative_to(ROOT)}\n{r.stdout}{r.stderr}')

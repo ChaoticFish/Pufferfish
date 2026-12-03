@@ -1,0 +1,688 @@
+/*! Pufferfish editor button 0.3.0 | Chaotic Fish Design | GPL-2.0-or-later */
+// Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
+// set the options, then Insert or Copy.
+// Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
+// Colours read --bs-* (Bootstrap sites) then the unprefixed names Joomla's Atum admin
+// template uses (--body-bg etc.), so the popup follows Atum's dark mode.
+import { JoomlaEditorButton } from 'editor-api';
+
+const P = 'pfp';
+const KEY = 'PLG_EDITORS-XTD_PUFFERFISH_JS_';
+const OPTS = (window.Joomla && Joomla.getOptions('plg_editors_xtd_pufferfish')) || {};
+
+const EN = {
+  TITLE: 'Insert accordion or tabs',
+  CLOSE: 'Close',
+  INTRO: 'Choose accordion or tabs, list the sections, set any options. Insert writes the tags with placeholder text for you to replace.',
+  TYPE: 'What to insert',
+  TYPE_ACCORDION: 'Accordion',
+  TYPE_TABS: 'Tabs',
+  SEC_PANELS: 'Sections',
+  SEC_BLOCK: 'Block',
+  SEC_STYLE: 'Style',
+  SEC_BEHAVIOR: 'Behavior',
+  SECTION_DEFAULT: 'Section %d',
+  PANEL_TITLE: 'Panel title',
+  TAB_TITLE: 'Tab title',
+  TITLE_HINT: 'Plain text.',
+  PANEL_ID: 'Id (optional)',
+  PANEL_ID_HINT: 'Letters, digits, - and _. Lets a link like #id open this section.',
+  PANEL_ACCENT: 'Accent color (optional)',
+  PANEL_OPEN: 'Starts open',
+  ADD_PANEL: 'Add panel',
+  ADD_TAB: 'Add tab',
+  UPDATE_PANEL: 'Update panel',
+  UPDATE_TAB: 'Update tab',
+  CANCEL_EDIT: 'Cancel edit',
+  EDIT: 'Edit',
+  REMOVE: 'Remove',
+  MOVE_UP: 'Move up',
+  MOVE_DOWN: 'Move down',
+  OPEN_MARK: 'open',
+  LIST_EMPTY: 'No sections yet. Add at least one.',
+  NAME: 'Name',
+  NAME_HINT: 'Optional. Letters, digits, - and _. Starts each section id, and lets {/accordion name} close this exact block.',
+  LOOK: 'Look',
+  SITE_DEFAULT: 'Site default',
+  SITE_DEFAULT_OF: 'Site default (%s)',
+  DENSITY: 'Density',
+  ROUND: 'Corners',
+  ICON: 'Icon',
+  ACCENT: 'Accent color',
+  ACCENT_HINT: 'A hex color (#05b5c3), teal, orange, purple, yellow, or a Bootstrap name like primary.',
+  CLASS: 'Extra classes',
+  CLASS_HINT: 'Separate with spaces. Handy for telling nested blocks apart.',
+  D_COMPACT: 'Compact',
+  D_COZY: 'Cozy',
+  D_ROOMY: 'Roomy',
+  R_NONE: 'Square',
+  R_SM: 'Small',
+  R_MD: 'Medium',
+  R_PILL: 'Pill',
+  I_CHEVRON: 'Chevron',
+  I_PLUS: 'Plus',
+  I_CARET: 'Caret',
+  I_NONE: 'None',
+  MODE: 'Open sections',
+  MODE_SINGLE: 'One at a time',
+  MODE_MULTI: 'Several at once',
+  OPEN: 'Starting state',
+  OPEN_AS_SET: 'As set on each section',
+  OPEN_NONE: 'All closed',
+  OPEN_ALL: 'All open',
+  HEADING: 'Heading level',
+  POS: 'Tab strip',
+  POS_TOP: 'Top',
+  POS_START: 'Start (side)',
+  POS_END: 'End (side)',
+  ALIGN: 'Tab alignment',
+  ALIGN_START: 'Start',
+  ALIGN_CENTER: 'Center',
+  ALIGN_END: 'End',
+  ALIGN_FILL: 'Fill the row',
+  MANUAL: 'Manual activation',
+  MANUAL_HINT: 'Arrow keys only move focus; Enter or Space picks the tab.',
+  PHONE: 'On a phone',
+  PHONE_ACCORDION: 'Accordion',
+  PHONE_SCROLL: 'Swipe row',
+  PHONE_MENU: 'Drop-down menu',
+  PHONE_STACK: 'Stacked',
+  BP: 'Phone breakpoint (px)',
+  BP_HINT: '320 to 1920.',
+  LABEL: 'Label',
+  LABEL_HINT: 'A name read by screen readers.',
+  ANIM_OFF: 'No animation',
+  PRINT_OFF: "Don't open every section when printing",
+  ERR_NAME: 'Use letters, digits, - and _ only. Left out until fixed.',
+  ERR_ACCENT: 'Not a color Pufferfish knows. Left out until fixed.',
+  ERR_CLASS: 'Class names use letters, digits, - and _, and start with a letter. Left out until fixed.',
+  ERR_LABEL: "Can't contain { } | or quotes. Left out until fixed.",
+  ERR_BP: 'Use a number from 320 to 1920. Left out until fixed.',
+  ERR_TITLE_EMPTY: 'Give it a title.',
+  ERR_TITLE_CHARS: "A title can't contain { or }.",
+  ERR_ID: 'Use letters, digits, - and _ only.',
+  ERR_ID_DUP: 'Another section already uses that id.',
+  PLACEHOLDER: 'Section text here.',
+  YOUR_TAG: 'Your tags',
+  ADD_FIRST: 'Add at least one section first.',
+  COPY: 'Copy',
+  COPIED: 'Copied',
+  COPY_FAILED: "Couldn't copy. Select the tags and copy them by hand.",
+  RESET: 'Reset',
+  CANCEL: 'Cancel',
+  INSERT: 'Insert',
+  PLUGIN_OFF: "The Content - Pufferfish plugin isn't enabled, so tags will show as plain text until it is.",
+  INSERT_COPIED: "Couldn't insert automatically; the tags are on your clipboard, paste them into the editor.",
+  INSERT_FAILED: "Couldn't insert the tags:",
+};
+
+const t = (k) => {
+  const v = window.Joomla && Joomla.Text ? Joomla.Text._(KEY + k) : '';
+  return v && v !== KEY + k ? v : EN[k];
+};
+
+const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
+const ACCENT_NAMES = ['teal', 'orange', 'purple', 'yellow', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark', 'light'];
+
+// ---- the tag builder (pure: no DOM) ----
+
+const ID_RE = /^[a-z0-9_-]+$/;
+const NAME_RE = /^[A-Za-z0-9_-]+$/;
+
+export const accentOk = (v) => {
+  const s = String(v).trim().toLowerCase();
+  return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(s) || ACCENT_NAMES.includes(s);
+};
+
+const quote = (v) => (/[\s,|]/.test(v) ? `"${v}"` : v);
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export const defaultOpts = () => ({
+  mode: '', open: '', h: '', density: '', round: '', icon: '', accent: '', class: '',
+  pos: '', align: '', manual: false, phone: '', bp: '', label: '', animOff: false, printOff: false,
+});
+
+export const defaultState = (type = 'accordion') => ({
+  type,
+  name: '',
+  look: '',
+  panels: [1, 2, 3].map((n) => ({ title: t('SECTION_DEFAULT').replace('%d', String(n)), id: '', accent: '', open: false })),
+  opts: defaultOpts(),
+});
+
+/** The tags for a state: { text, html, errors }. errors maps a field key to true. */
+export function buildTag(state) {
+  const tabs = state.type === 'tabs';
+  const kind = tabs ? 'tabs' : 'accordion';
+  const item = tabs ? 'tab' : 'panel';
+  const o = state.opts;
+  const errors = {};
+  const opts = [];
+
+  let name = String(state.name || '').trim();
+  if (name && !NAME_RE.test(name)) { errors.name = true; name = ''; }
+
+  if (!tabs && (o.mode === 'multi' || o.mode === 'single')) opts.push(o.mode);
+  if (!tabs && (o.open === 'none' || o.open === 'all')) opts.push(`open=${o.open}`);
+  if (o.h) opts.push(`h=${o.h}`);
+  if (o.density) opts.push(`density=${o.density}`);
+  if (o.round) opts.push(`round=${o.round}`);
+  if (o.icon) opts.push(`icon=${o.icon}`);
+
+  const accent = String(o.accent || '').trim();
+  if (accent) { if (accentOk(accent)) opts.push(`accent=${accent.toLowerCase()}`); else errors.accent = true; }
+
+  const cls = String(o.class || '').trim().replace(/\s+/g, ' ');
+  if (cls) { if (cls.split(' ').every((c) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(c))) opts.push(`class=${quote(cls)}`); else errors.class = true; }
+
+  const label = String(o.label || '').trim();
+  if (label) { if (/[{}|"']/.test(label)) errors.label = true; else opts.push(`label=${quote(label)}`); }
+
+  if (o.animOff) opts.push('anim=off');
+  if (o.printOff) opts.push('print=off');
+
+  if (tabs) {
+    if (o.pos) opts.push(`pos=${o.pos}`);
+    if (o.align) opts.push(`align=${o.align}`);
+    if (o.manual) opts.push('manual');
+    if (o.phone) opts.push(`phone=${o.phone}`);
+    const bp = String(o.bp || '').trim();
+    if (bp) { const n = Number(bp); if (/^\d+$/.test(bp) && n >= 320 && n <= 1920) opts.push(`bp=${n}`); else errors.bp = true; }
+  }
+
+  const look = LOOKS.includes(state.look) ? state.look : '';
+  const head = kind + (name ? ` ${name}` : '') + (opts.length ? `:${opts.join(',')}` : '') + (look ? `|${look}` : '');
+  const lines = [`{${head}}`];
+  const placeholder = t('PLACEHOLDER');
+  const body = [];
+
+  state.panels.forEach((p) => {
+    const bits = [];
+    if (p.id) bits.push(`id=${p.id}`);
+    if (p.open) bits.push('open');
+    if (p.accent) bits.push(`accent=${p.accent.toLowerCase()}`);
+    const title = String(p.title).replace(/\|/g, '\\|');
+    lines.push(`{${item} ${title}${bits.length ? `|${bits.join(',')}` : ''}}`);
+    lines.push(placeholder);
+    body.push(title);
+  });
+
+  lines.push(`{/${kind}${name ? ` ${name}` : ''}}`);
+
+  const text = state.panels.length ? lines.join('\n') : '';
+  // Plain lines, one per tag (no <p> wrappers). Only &, < and > are escaped, since the editor takes this as HTML.
+  const html = state.panels.length ? lines.map(esc).join('\n') : '';
+
+  return { text, html, errors };
+}
+
+// ---- styles (the shared CFD popup CSS, prefix pfp) ----
+
+const CSS_TEXT = `.pfp{background:var(--bs-body-bg,var(--body-bg,#fff));border:1px solid var(--bs-border-color,var(--border-color,#ccc));border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.25);color:var(--bs-body-color,var(--body-color,#212529));font-family:inherit;max-height:min(90vh,860px);max-width:640px;padding:0;width:92%}
+.pfp[open]{display:flex;flex-direction:column}
+.pfp::backdrop{background:rgba(0,0,0,.45)}
+.pfp *{box-sizing:border-box}
+.pfp-head{align-items:center;display:flex;gap:12px;justify-content:space-between;padding:1.25rem 1.25rem .75rem}
+.pfp-head h3{color:inherit;font-size:1.1rem;font-weight:600;margin:0}
+.pfp-x{align-items:center;background:none;border:0;border-radius:6px;color:inherit;cursor:pointer;display:flex;flex:none;font-size:1.4rem;height:32px;justify-content:center;line-height:1;opacity:.6;padding:0;width:32px}
+.pfp-x:hover,.pfp-x:focus-visible{background:var(--bs-tertiary-bg,var(--tertiary-bg,rgba(0,0,0,.06)));opacity:1}
+.pfp-body{display:flex;flex:1;flex-direction:column;gap:.75rem;min-height:0;overflow-y:auto;padding:0 1.25rem 1rem}
+.pfp-note{background:var(--bs-warning-bg-subtle,var(--warning-bg-subtle,#fff3cd));border-radius:6px;color:var(--bs-warning-text-emphasis,var(--warning-text-emphasis,#664d03));font-size:.88em;margin:0;padding:.6rem .8rem}
+.pfp-hint{color:var(--bs-secondary-color,var(--secondary-color,#6c757d));font-size:.85em;margin:0}
+.pfp-sec{background:none;border:1px solid var(--bs-border-color,var(--border-color,#dee2e6));border-radius:6px;margin:0;padding:0}
+.pfp-sec>summary{align-items:center;color:inherit;cursor:pointer;display:flex;font-size:.95em;font-weight:600;gap:.5rem;list-style:none;padding:.65rem .9rem;user-select:none}
+.pfp-sec>summary~*{margin-top:0}
+.pfp-sec>summary::-webkit-details-marker{display:none}
+.pfp-sec>summary::before{content:"▸";display:inline-block;font-size:.8em;opacity:.6;transition:transform .15s}
+.pfp-sec[open]>summary::before{transform:rotate(90deg)}
+.pfp-sec[open]>summary{border-bottom:1px solid var(--bs-border-color,var(--border-color,#dee2e6))}
+.pfp-count{background:#05b5c3;border-radius:999px;color:#fff;font-size:.72rem;font-weight:700;line-height:1.5;padding:0 .5rem}
+.pfp-grid{display:grid;gap:.9rem 1rem;grid-template-columns:repeat(2,minmax(0,1fr));padding:.9rem}
+.pfp-field{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.pfp-field[hidden],.pfp-sec[hidden]{display:none}
+.pfp-wide{grid-column:1/-1}
+.pfp-field>label{font-size:.92em;font-weight:600;margin:0}
+.pfp-check{align-items:center;flex-direction:row;flex-wrap:wrap;gap:.2rem .5rem}
+.pfp-check>label{font-weight:400}
+.pfp-check input{flex:none;height:1.05em;margin:0;width:1.05em}
+.pfp-check .pfp-hint{flex-basis:100%;padding-left:1.55em}
+.pfp-changed>label::after{color:#05b5c3;content:" •";font-weight:700}
+.pfp-types{display:flex;gap:1.25rem}
+.pfp-types label{align-items:center;display:flex;font-weight:600;gap:.4rem;margin:0}
+.pfp-types input{height:1.05em;margin:0;width:1.05em}
+.pfp-pl{display:flex;flex-direction:column;gap:.6rem;padding:.9rem}
+.pfp-pl-list{counter-reset:pl;display:flex;flex-direction:column;gap:.25rem;margin:0;padding:0}
+.pfp-pl-list li{align-items:center;counter-increment:pl;display:flex;gap:.25rem;list-style:none}
+.pfp-pl-list li::before{color:var(--bs-secondary-color,var(--secondary-color,#6c757d));content:counter(pl);font-size:.85em;font-variant-numeric:tabular-nums;min-width:1.4em}
+.pfp-pl-list li.is-editing .pfp-pl-name{font-weight:700}
+.pfp-pl-list .btn{line-height:1;padding:.15rem .4rem}
+.pfp-pl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfp-pl-flag{background:var(--bs-tertiary-bg,var(--tertiary-bg,#f1f3f5));border-radius:999px;color:var(--bs-secondary-color,var(--secondary-color,#6c757d));font-size:.72rem;margin-left:.4rem;padding:0 .45rem}
+.pfp-pl-form{border-top:1px solid var(--bs-border-color,var(--border-color,#dee2e6));display:grid;gap:.9rem 1rem;grid-template-columns:repeat(2,minmax(0,1fr));padding-top:.9rem}
+.pfp-pl-actions{display:flex;gap:.5rem;grid-column:1/-1}
+.pfp-tagbar{align-items:center;display:flex;gap:.5rem;justify-content:space-between}
+.pfp-tagbox{border-top:1px solid var(--bs-border-color,var(--border-color,#dee2e6));display:flex;flex-direction:column;gap:.35rem;padding:.75rem 1.25rem}
+.pfp-tag{background:#1b1b2b;border-radius:6px;color:#f5f7ff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;margin:0;max-height:7em;overflow:auto;overflow-wrap:anywhere;padding:.6rem .75rem;white-space:pre-wrap}
+.pfp .btn-outline-secondary:not(:hover):not(:active){color:var(--bs-body-color,var(--body-color,#212529))}
+.pfp-err{color:var(--bs-danger-text-emphasis,var(--danger-text-emphasis,#a33));font-size:.85em;margin:0}
+.pfp-err[hidden]{display:none}
+.pfp-foot{align-items:center;display:flex;flex-wrap:wrap;gap:8px;padding:0 1.25rem 1.25rem}
+.pfp-foot .btn{white-space:nowrap}
+.pfp-foot .pfp-reset{margin-right:auto;padding-left:0;padding-right:0}
+@media (max-width: 560px) {
+  .pfp-grid,
+  .pfp-pl-form {
+    grid-template-columns: 1fr;
+  }
+  .pfp-foot .pfp-reset {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .pfp-foot .btn:not(.pfp-reset) {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pfp-sec > summary::before {
+    transition: none;
+  }
+}`;
+
+function injectStyle() {
+  if (document.getElementById(`${P}-style`)) return;
+  const s = document.createElement('style');
+  s.id = `${P}-style`;
+  s.textContent = CSS_TEXT;
+  document.head.append(s);
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => {
+    if (v === false || v === null || v === undefined) return;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? '' : v);
+  });
+  children.flat().forEach((c) => c !== null && c !== undefined && c !== false && node.append(c));
+  return node;
+}
+
+let uid = 0;
+const nextId = (p) => `${P}-${p}-${(uid += 1)}`;
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function section(label, open, ...content) {
+  const count = el('span', { class: `${P}-count`, hidden: true });
+  const box = el('details', { class: `${P}-sec`, open }, el('summary', {}, label, count), ...content);
+  return { box, count };
+}
+
+function openDialog() {
+  injectStyle();
+
+  return new Promise((resolve) => {
+    const state = defaultState('accordion');
+    const D = OPTS.defaults || {};
+    let editing = -1;
+    let copyTimer = null;
+    const titleId = nextId('title');
+    const fields = []; // every option field: { wrap, key, input, forType, sync(), changed() }
+
+    const siteOpt = (value, label) => el('option', { value, text: label });
+    const siteLabel = (v) => (v ? t('SITE_DEFAULT_OF').replace('%s', v) : t('SITE_DEFAULT'));
+
+    // A labelled option control wired to state.opts[key].
+    const optField = (key, label, control, { forType = '', hint = '', wide = false, bool = false } = {}) => {
+      const wrap = el('div', { class: `${P}-field${bool ? ` ${P}-check` : ''}${wide ? ` ${P}-wide` : ''}`, 'data-for': forType || false },
+        bool ? control : null,
+        el('label', { for: control.id, text: label }),
+        bool ? null : control,
+        hint ? el('p', { class: `${P}-hint`, text: hint }) : null,
+        el('p', { class: `${P}-err`, hidden: true }));
+      const f = { wrap, key, input: control, forType, err: wrap.querySelector(`.${P}-err`) };
+      f.read = () => (bool ? control.checked : control.value);
+      f.sync = () => { if (bool) control.checked = !!state.opts[key]; else control.value = state.opts[key]; };
+      fields.push(f);
+      return wrap;
+    };
+
+    const select = (items) => el('select', { class: 'form-select form-select-sm', id: nextId('sel') }, items.map(([v, l]) => siteOpt(v, l)));
+    const text = (extra = {}) => el('input', { type: 'text', class: 'form-control form-control-sm', id: nextId('in'), autocomplete: 'off', ...extra });
+    const check = () => el('input', { type: 'checkbox', class: 'form-check-input', id: nextId('cb') });
+
+    // ---- type ----
+    const typeRadios = ['accordion', 'tabs'].map((v) => {
+      const id = nextId('type');
+      return { v, id, input: el('input', { type: 'radio', class: 'form-check-input', name: `${P}-type`, id, value: v, checked: v === 'accordion' }) };
+    });
+    const typeBox = el('div', { class: `${P}-field` },
+      el('div', { class: `${P}-types`, role: 'radiogroup', 'aria-label': t('TYPE') },
+        typeRadios.map((r) => el('label', { for: r.id }, r.input, t(r.v === 'tabs' ? 'TYPE_TABS' : 'TYPE_ACCORDION')))));
+
+    // ---- panel list builder ----
+    const list = el('ol', { class: `${P}-pl-list`, 'aria-label': t('SEC_PANELS') });
+    const listEmpty = el('p', { class: `${P}-hint`, text: t('LIST_EMPTY') });
+    const pTitle = text({ placeholder: '' });
+    const pId = text();
+    const pAccent = text({ list: nextId('acc') });
+    const accList = el('datalist', { id: pAccent.getAttribute('list') }, ACCENT_NAMES.map((a) => el('option', { value: a })));
+    const pOpen = check();
+    const pTitleErr = el('p', { class: `${P}-err`, hidden: true });
+    const pIdErr = el('p', { class: `${P}-err`, hidden: true });
+    const pAccErr = el('p', { class: `${P}-err`, hidden: true });
+    const pTitleLabel = el('label', { for: pTitle.id });
+    const addBtn = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary' });
+    const cancelEditBtn = el('button', { type: 'button', class: 'btn btn-sm btn-link', text: t('CANCEL_EDIT'), hidden: true });
+    const form = el('div', { class: `${P}-pl-form` },
+      el('div', { class: `${P}-field ${P}-wide` }, pTitleLabel, pTitle, el('p', { class: `${P}-hint`, text: t('TITLE_HINT') }), pTitleErr),
+      el('div', { class: `${P}-field` }, el('label', { for: pId.id, text: t('PANEL_ID') }), pId, el('p', { class: `${P}-hint`, text: t('PANEL_ID_HINT') }), pIdErr),
+      el('div', { class: `${P}-field` }, el('label', { for: pAccent.id, text: t('PANEL_ACCENT') }), pAccent, accList, pAccErr),
+      el('div', { class: `${P}-field ${P}-check ${P}-wide` }, pOpen, el('label', { for: pOpen.id, text: t('PANEL_OPEN') })),
+      el('div', { class: `${P}-pl-actions` }, addBtn, cancelEditBtn));
+    const panels = section(t('SEC_PANELS'), true, el('div', { class: `${P}-pl` }, list, listEmpty, form));
+
+    // ---- block and options ----
+    const nameIn = text();
+    const lookSel = select([['', siteLabel('')], ...LOOKS.map((l) => [l, l])]);
+    const modeSel = select([['', siteLabel('')], ['single', t('MODE_SINGLE')], ['multi', t('MODE_MULTI')]]);
+    const openSel = select([['', t('OPEN_AS_SET')], ['none', t('OPEN_NONE')], ['all', t('OPEN_ALL')]]);
+    const hSel = select([['', siteLabel('')], ...[2, 3, 4, 5, 6].map((n) => [String(n), `h${n}`])]);
+    const densSel = select([['', siteLabel('')], ['compact', t('D_COMPACT')], ['cozy', t('D_COZY')], ['roomy', t('D_ROOMY')]]);
+    const roundSel = select([['', siteLabel('')], ['none', t('R_NONE')], ['sm', t('R_SM')], ['md', t('R_MD')], ['pill', t('R_PILL')]]);
+    const iconSel = select([['', siteLabel('')], ['chevron', t('I_CHEVRON')], ['plus', t('I_PLUS')], ['caret', t('I_CARET')], ['none', t('I_NONE')]]);
+    const accentIn = text({ list: pAccent.getAttribute('list'), placeholder: D.accent || '' });
+    const classIn = text();
+    const posSel = select([['', siteLabel('')], ['top', t('POS_TOP')], ['start', t('POS_START')], ['end', t('POS_END')]]);
+    const alignSel = select([['', siteLabel('')], ['start', t('ALIGN_START')], ['center', t('ALIGN_CENTER')], ['end', t('ALIGN_END')], ['fill', t('ALIGN_FILL')]]);
+    const manualCb = check();
+    const phoneSel = select([['', siteLabel('')], ['accordion', t('PHONE_ACCORDION')], ['scroll', t('PHONE_SCROLL')], ['menu', t('PHONE_MENU')], ['stack', t('PHONE_STACK')]]);
+    const bpIn = text({ inputmode: 'numeric', placeholder: D.bp ? String(D.bp) : '768' });
+    const labelIn = text();
+    const animCb = check();
+    const printCb = check();
+
+    const nameField = el('div', { class: `${P}-field` }, el('label', { for: nameIn.id, text: t('NAME') }), nameIn, el('p', { class: `${P}-hint`, text: t('NAME_HINT') }), el('p', { class: `${P}-err`, hidden: true }));
+    const lookField = el('div', { class: `${P}-field` }, el('label', { for: lookSel.id, text: t('LOOK') }), lookSel);
+    const block = section(t('SEC_BLOCK'), true, el('div', { class: `${P}-grid` }, nameField, lookField));
+
+    const style = section(t('SEC_STYLE'), false, el('div', { class: `${P}-grid` },
+      optField('density', t('DENSITY'), densSel),
+      optField('round', t('ROUND'), roundSel),
+      optField('icon', t('ICON'), iconSel),
+      optField('accent', t('ACCENT'), accentIn, { hint: t('ACCENT_HINT') }),
+      optField('class', t('CLASS'), classIn, { hint: t('CLASS_HINT'), wide: true })));
+
+    const behavior = section(t('SEC_BEHAVIOR'), false, el('div', { class: `${P}-grid` },
+      optField('mode', t('MODE'), modeSel, { forType: 'accordion' }),
+      optField('open', t('OPEN'), openSel, { forType: 'accordion' }),
+      optField('h', t('HEADING'), hSel),
+      optField('pos', t('POS'), posSel, { forType: 'tabs' }),
+      optField('align', t('ALIGN'), alignSel, { forType: 'tabs' }),
+      optField('phone', t('PHONE'), phoneSel, { forType: 'tabs' }),
+      optField('bp', t('BP'), bpIn, { forType: 'tabs', hint: t('BP_HINT') }),
+      optField('manual', t('MANUAL'), manualCb, { forType: 'tabs', bool: true, hint: t('MANUAL_HINT'), wide: true }),
+      optField('label', t('LABEL'), labelIn, { hint: t('LABEL_HINT'), wide: true }),
+      optField('animOff', t('ANIM_OFF'), animCb, { bool: true, wide: true }),
+      optField('printOff', t('PRINT_OFF'), printCb, { bool: true, wide: true })));
+
+    // Site defaults shown as the empty choice's label (rule 16).
+    const tabsMode = () => state.type === 'tabs';
+    const setSiteLabels = () => {
+      const set = (sel, v) => { sel.options[0].textContent = siteLabel(v); };
+      set(lookSel, tabsMode() ? D.tabsLook : D.look);
+      set(modeSel, D.mode);
+      set(hSel, D.heading ? `h${D.heading}` : '');
+      set(densSel, D.density);
+      set(roundSel, D.round);
+      set(iconSel, D.icon);
+      set(posSel, 'top');
+      set(alignSel, D.align);
+      set(phoneSel, D.phone);
+    };
+
+    // ---- tag strip and footer ----
+    const tagPre = el('pre', { class: `${P}-tag`, id: nextId('tag'), tabindex: '0', role: 'region', 'aria-label': t('YOUR_TAG') });
+    const copyBtn = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: t('COPY'), disabled: true });
+    const copyMsg = el('p', { class: `${P}-err`, role: 'status', hidden: true });
+    const live = el('span', { class: 'visually-hidden', 'aria-live': 'polite' });
+    const resetBtn = el('button', { type: 'button', class: `btn btn-link btn-sm ${P}-reset`, text: t('RESET') });
+    const cancelBtn = el('button', { type: 'button', class: 'btn btn-outline-secondary', text: t('CANCEL') });
+    const insertBtn = el('button', { type: 'button', class: 'btn btn-primary', text: t('INSERT'), disabled: true });
+    const closeBtn = el('button', { type: 'button', class: `${P}-x`, 'aria-label': t('CLOSE'), text: '×' });
+
+    const dialog = el('dialog', { class: P, 'aria-labelledby': titleId },
+      el('div', { class: `${P}-head` }, el('h3', { id: titleId, text: t('TITLE') }), closeBtn),
+      el('div', { class: `${P}-body` },
+        el('p', { class: `${P}-hint`, text: t('INTRO') }),
+        OPTS.pluginEnabled === false ? el('p', { class: `${P}-hint ${P}-note`, text: t('PLUGIN_OFF') }) : null,
+        typeBox, panels.box, block.box, style.box, behavior.box),
+      el('div', { class: `${P}-tagbox` },
+        el('div', { class: `${P}-tagbar` }, el('span', { class: `${P}-hint`, text: t('YOUR_TAG') }), copyBtn),
+        tagPre, copyMsg, live),
+      el('div', { class: `${P}-foot` }, resetBtn, cancelBtn, insertBtn));
+
+    // ---- rendering ----
+    const noun = () => (tabsMode() ? 'TAB' : 'PANEL');
+
+    const renderList = () => {
+      list.replaceChildren();
+      state.panels.forEach((p, i) => {
+        const btn = (label, glyph, cb, dis) => el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'aria-label': `${label}: ${p.title}`, text: glyph, disabled: dis, onclick: cb });
+        list.append(el('li', { class: i === editing ? 'is-editing' : false },
+          el('span', { class: `${P}-pl-name` }, p.title, p.open ? el('span', { class: `${P}-pl-flag`, text: t('OPEN_MARK') }) : null),
+          btn(t('MOVE_UP'), '↑', () => move(i, -1), i === 0),
+          btn(t('MOVE_DOWN'), '↓', () => move(i, 1), i === state.panels.length - 1),
+          btn(t('EDIT'), t('EDIT'), () => startEdit(i)),
+          btn(t('REMOVE'), '×', () => remove(i))));
+      });
+      listEmpty.hidden = state.panels.length > 0;
+    };
+
+    const labelText = () => {
+      pTitleLabel.textContent = t(`${noun()}_TITLE`);
+      addBtn.textContent = editing >= 0 ? t(`UPDATE_${noun()}`) : t(`ADD_${noun()}`);
+      cancelEditBtn.hidden = editing < 0;
+    };
+
+    const showErr = (node, input, msg) => {
+      node.hidden = !msg;
+      node.textContent = msg || '';
+      input.classList.toggle('is-invalid', !!msg);
+    };
+
+    const refresh = () => {
+      const tag = buildTag(state);
+      tagPre.textContent = tag.text || t('ADD_FIRST');
+      insertBtn.disabled = !tag.text;
+      copyBtn.disabled = !tag.text;
+
+      let changed = 0;
+      fields.forEach((f) => {
+        const on = tabsMode() ? f.forType !== 'accordion' : f.forType !== 'tabs';
+        f.wrap.hidden = !on;
+        const v = state.opts[f.key];
+        const isSet = !!v;
+        f.wrap.classList.toggle(`${P}-changed`, on && isSet);
+        const bad = on && tag.errors[f.key];
+        f.input.classList.toggle('is-invalid', !!bad);
+        f.err.hidden = !bad;
+        f.err.textContent = bad ? t(`ERR_${f.key.toUpperCase()}`) : '';
+      });
+      const styleKeys = ['density', 'round', 'icon', 'accent', 'class'];
+      const behKeys = tabsMode()
+        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'animOff', 'printOff']
+        : ['mode', 'open', 'h', 'label', 'animOff', 'printOff'];
+      const n = (keys) => keys.filter((k) => state.opts[k]).length;
+      const setCount = (sec, v) => { sec.count.hidden = !v; sec.count.textContent = v ? String(v) : ''; };
+      setCount(style, n(styleKeys));
+      setCount(behavior, n(behKeys));
+      setCount(block, (state.name ? 1 : 0) + (state.look ? 1 : 0));
+      setCount(panels, state.panels.length);
+
+      nameIn.classList.toggle('is-invalid', !!tag.errors.name);
+      const nameErr = nameField.querySelector(`.${P}-err`);
+      nameErr.hidden = !tag.errors.name;
+      nameErr.textContent = tag.errors.name ? t('ERR_NAME') : '';
+      setSiteLabels();
+      labelText();
+      renderList();
+    };
+
+    // ---- panel list actions ----
+    const clearForm = () => {
+      editing = -1;
+      pTitle.value = ''; pId.value = ''; pAccent.value = ''; pOpen.checked = false;
+      showErr(pTitleErr, pTitle, ''); showErr(pIdErr, pId, ''); showErr(pAccErr, pAccent, '');
+    };
+
+    const move = (i, d) => {
+      const j = i + d;
+      if (j < 0 || j >= state.panels.length) return;
+      [state.panels[i], state.panels[j]] = [state.panels[j], state.panels[i]];
+      if (editing === i) editing = j; else if (editing === j) editing = i;
+      refresh();
+    };
+
+    const remove = (i) => {
+      state.panels.splice(i, 1);
+      if (editing === i) clearForm(); else if (editing > i) editing -= 1;
+      refresh();
+    };
+
+    const startEdit = (i) => {
+      const p = state.panels[i];
+      editing = i;
+      pTitle.value = p.title; pId.value = p.id; pAccent.value = p.accent; pOpen.checked = p.open;
+      refresh();
+      pTitle.focus();
+    };
+
+    const submitPanel = () => {
+      const title = pTitle.value.replace(/\s+/g, ' ').trim();
+      const id = pId.value.trim().toLowerCase();
+      const accent = pAccent.value.trim();
+      let bad = false;
+      if (!title) { showErr(pTitleErr, pTitle, t('ERR_TITLE_EMPTY')); bad = true; }
+      else if (/[{}]/.test(title)) { showErr(pTitleErr, pTitle, t('ERR_TITLE_CHARS')); bad = true; }
+      else showErr(pTitleErr, pTitle, '');
+      if (id && !ID_RE.test(id)) { showErr(pIdErr, pId, t('ERR_ID')); bad = true; }
+      else if (id && state.panels.some((p, i) => i !== editing && p.id === id)) { showErr(pIdErr, pId, t('ERR_ID_DUP')); bad = true; }
+      else showErr(pIdErr, pId, '');
+      if (accent && !accentOk(accent)) { showErr(pAccErr, pAccent, t('ERR_ACCENT')); bad = true; }
+      else showErr(pAccErr, pAccent, '');
+      if (bad) return;
+
+      const rec = { title, id, accent: accent.toLowerCase(), open: pOpen.checked };
+      // Tabs, and an accordion that isn't "several at once", start with one open at most.
+      if (rec.open && (tabsMode() || state.opts.mode !== 'multi')) state.panels.forEach((p) => { p.open = false; });
+      if (editing >= 0) state.panels[editing] = rec; else state.panels.push(rec);
+      clearForm();
+      refresh();
+      pTitle.focus();
+    };
+
+    addBtn.addEventListener('click', submitPanel);
+    cancelEditBtn.addEventListener('click', () => { clearForm(); refresh(); });
+    pTitle.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitPanel(); } });
+
+    // ---- other inputs ----
+    dialog.addEventListener('input', (e) => {
+      const f = fields.find((x) => x.input === e.target);
+      if (f) { state.opts[f.key] = f.read(); refresh(); } else if (e.target === nameIn) { state.name = nameIn.value; refresh(); }
+    });
+    dialog.addEventListener('change', (e) => {
+      const f = fields.find((x) => x.input === e.target);
+      if (f) { state.opts[f.key] = f.read(); refresh(); return; }
+      if (e.target === lookSel) { state.look = lookSel.value; refresh(); return; }
+      if (e.target.name === `${P}-type`) {
+        state.type = e.target.value;
+        // One open section at most when the new type needs it.
+        if (tabsMode() || state.opts.mode !== 'multi') {
+          let seen = false;
+          state.panels.forEach((p) => { if (p.open && seen) p.open = false; seen = seen || p.open; });
+        }
+        refresh();
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const { text: out } = buildTag(state);
+      if (!out) return;
+      const ok = await copyText(out);
+      clearTimeout(copyTimer);
+      if (ok) {
+        copyMsg.hidden = true;
+        copyBtn.textContent = t('COPIED');
+        live.textContent = t('COPIED');
+        copyTimer = setTimeout(() => { copyBtn.textContent = t('COPY'); live.textContent = ''; }, 1800);
+      } else {
+        copyMsg.textContent = t('COPY_FAILED');
+        copyMsg.hidden = false;
+        const r = document.createRange();
+        r.selectNodeContents(tagPre);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+    });
+
+    const resetAll = () => {
+      const fresh = defaultState('accordion');
+      state.type = fresh.type; state.name = ''; state.look = ''; state.panels = fresh.panels; state.opts = fresh.opts;
+      typeRadios.forEach((r) => { r.input.checked = r.v === 'accordion'; });
+      nameIn.value = ''; lookSel.value = '';
+      fields.forEach((f) => f.sync());
+      clearForm();
+      copyMsg.hidden = true;
+      refresh();
+    };
+    resetBtn.addEventListener('click', resetAll);
+
+    const finish = (value) => {
+      clearTimeout(copyTimer);
+      dialog.close();
+      dialog.remove();
+      resolve(value);
+    };
+
+    closeBtn.addEventListener('click', () => finish(null));
+    cancelBtn.addEventListener('click', () => finish(null));
+    insertBtn.addEventListener('click', () => { const b = buildTag(state); finish(b.text ? b : null); });
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(null); });
+
+    document.body.append(dialog);
+    refresh();
+    dialog.showModal();
+    pTitle.focus();
+  });
+}
+
+function notify(message, type = 'message') {
+  if (window.Joomla && Joomla.renderMessages) {
+    Joomla.renderMessages({ [type]: [message] });
+  }
+}
+
+JoomlaEditorButton.registerAction('pufferfish-insert', async (editor) => {
+  const built = await openDialog();
+  if (!built) return;
+
+  try {
+    editor.replaceSelection(built.html);
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[pufferfish] Failed to insert into editor:', err);
+    const copied = await copyText(built.text);
+    notify(copied ? t('INSERT_COPIED') : `${t('INSERT_FAILED')} ${built.text}`, 'warning');
+  }
+});

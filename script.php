@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  pkg_pufferfish
- * @version     0.2.0
+ * @version     0.3.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  *
@@ -14,9 +14,10 @@
  *   package is there and unchanged (a cut-short download, or a transfer that
  *   drops files, is caught here and named). The build fills in the list; in
  *   the source it is empty, which skips the check.
- * - Switches the plugin on only the first time it is installed, and puts it
- *   just after Chaos Filet if that is installed. Later installs and updates
- *   leave its on/off state and order alone.
+ * - Switches each plugin on only the first time it is installed (the content
+ *   plugin, then the editor button), and puts the content plugin just after
+ *   Chaos Filet if that is installed. Later installs and updates leave their
+ *   on/off state and order alone.
  *
  * Kept free of newer PHP syntax so it parses, and can say why, on old servers.
  */
@@ -47,8 +48,8 @@ return new class () implements ServiceProviderInterface {
                 private $app;
                 private $db;
 
-                /** True if the plugin existed before this run (filled in preflight). */
-                private $existed = false;
+                /** Per plugin group: true if that plugin existed before this run (filled in preflight). */
+                private $existed = array();
 
                 public function __construct($app, $db)
                 {
@@ -110,7 +111,9 @@ return new class () implements ServiceProviderInterface {
                         return false;
                     }
 
-                    $this->existed = $this->pluginExists();
+                    foreach (array('content', 'editors-xtd') as $group) {
+                        $this->existed[$group] = $this->pluginExists($group);
+                    }
 
                     return true;
                 }
@@ -121,10 +124,14 @@ return new class () implements ServiceProviderInterface {
                         return true;
                     }
 
-                    // Only a plugin that didn't exist before this run is switched on and placed.
-                    if (!$this->existed) {
-                        $this->enable();
+                    // Only a plugin that didn't exist before this run is switched on (and the content plugin placed).
+                    if (empty($this->existed['content'])) {
+                        $this->enable('content');
                         $this->placeAfterFilet();
+                    }
+
+                    if (empty($this->existed['editors-xtd'])) {
+                        $this->enable('editors-xtd');
                     }
 
                     $version = (string) $adapter->getManifest()->version;
@@ -166,26 +173,26 @@ return new class () implements ServiceProviderInterface {
                     return $bad;
                 }
 
-                private function pluginExists(): bool
+                private function pluginExists(string $group): bool
                 {
                     $query = $this->query()
                         ->select('COUNT(*)')
                         ->from($this->db->quoteName('#__extensions'))
                         ->where($this->db->quoteName('type') . ' = ' . $this->db->quote('plugin'))
                         ->where($this->db->quoteName('element') . ' = ' . $this->db->quote('pufferfish'))
-                        ->where($this->db->quoteName('folder') . ' = ' . $this->db->quote('content'));
+                        ->where($this->db->quoteName('folder') . ' = ' . $this->db->quote($group));
 
                     return (int) $this->db->setQuery($query)->loadResult() > 0;
                 }
 
-                private function enable(): void
+                private function enable(string $group): void
                 {
                     $query = $this->query()
                         ->update($this->db->quoteName('#__extensions'))
                         ->set($this->db->quoteName('enabled') . ' = 1')
                         ->where($this->db->quoteName('type') . ' = ' . $this->db->quote('plugin'))
                         ->where($this->db->quoteName('element') . ' = ' . $this->db->quote('pufferfish'))
-                        ->where($this->db->quoteName('folder') . ' = ' . $this->db->quote('content'));
+                        ->where($this->db->quoteName('folder') . ' = ' . $this->db->quote($group));
 
                     $this->db->setQuery($query)->execute();
                 }

@@ -9,13 +9,14 @@
 	<authorUrl>https://chaoticfishdesign.com</authorUrl>
 	<packager>Chaotic Fish Design</packager>
 	<packagerurl>https://chaoticfishdesign.com</packagerurl>
-	<version>0.2.0</version>
+	<version>0.3.0</version>
 	<description>PKG_PUFFERFISH_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>
 
 	<files folder="packages">
 		<file type="plugin" id="pufferfish" group="content">plg_content_pufferfish.zip</file>
+		<file type="plugin" id="pufferfish" group="editors-xtd">plg_editors-xtd_pufferfish.zip</file>
 	</files>
 
 	<languages folder="language">

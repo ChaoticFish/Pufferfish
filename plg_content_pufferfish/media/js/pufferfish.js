@@ -1,4 +1,4 @@
-/*! Pufferfish 0.2.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.3.0 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -437,7 +437,7 @@
     return hit.w.isOpen(hit.x) ? close(id, source) : open(id, source);
   };
 
-  window.Pufferfish = { version: '0.2.0', init, open, close, toggle };
+  window.Pufferfish = { version: '0.3.0', init, open, close, toggle };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => init());
   else init();
