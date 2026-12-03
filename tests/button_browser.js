@@ -133,6 +133,9 @@ const open = async (p, url) => {
   await label('Update the address when opened').locator('select').selectOption('off');
   ok((await tagText(p)).split('\n')[0] === '{accordion:anim=fade,remember,nohash,numbered}', 'effect and on/off options in the head', (await tagText(p)).split('\n')[0]);
   ok(await label('Open all / Close all buttons').evaluate((f) => !f.hidden) && await label('Copy-link button on each section').evaluate((f) => !f.hidden), 'accordion shows controls and copy-link');
+  await label('Search opens closed sections').locator('select').selectOption('off');
+  ok((await tagText(p)).split('\n')[0] === '{accordion:anim=fade,remember,nohash,numbered,nosearch}', 'search switch in the head', (await tagText(p)).split('\n')[0]);
+  await label('Search opens closed sections').locator('select').selectOption('');
   await label('Open all / Close all buttons').locator('select').selectOption('on');
   await label('Copy-link button on each section').locator('select').selectOption('on');
   ok((await tagText(p)).split('\n')[0] === '{accordion:anim=fade,remember,nohash,numbered,controls,copylink}', 'controls and copy-link in the head', (await tagText(p)).split('\n')[0]);

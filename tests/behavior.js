@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra) => { if (c) pass++; else { fail++; console.log('FAIL:', name, extra !== undefined ? JSON.stringify(extra) : ''); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exp = (p, id) => p.getAttribute('#' + id, 'aria-expanded');
-const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, id);
+const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hasAttribute('hidden'), id);
 const openIds = (p, root) => p.evaluate((r) => [...document.querySelectorAll(`#${r} > .pf-item > .pf-head > .pf-btn[aria-expanded=true]`)].map((b) => b.getAttribute('aria-controls')), root);
 const events = (p) => p.evaluate(() => window.__ev.slice());
 const hook = (p) => p.evaluate(() => {

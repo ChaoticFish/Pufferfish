@@ -164,7 +164,26 @@ t_true(strpos(html('{accordion:class="x\" onmouseover=\"y"}{panel A}z{/accordion
 t_true(strpos(html('{accordion}{panel A|id="x y"}z{/accordion}'), '[BAD_ID') !== false, 'bad panel id noted');
 t_true(strpos(html('{accordion:h=9}{panel A}z{/accordion}'), '<h3 class="pf-head">') !== false, 'bad heading level falls back');
 t_true(strpos(html('{accordion:density=huge}{panel A}z{/accordion}'), '[BAD_VALUE:density,huge]') !== false, 'bad density noted');
-t_true(strpos(html('{accordion:search}{panel A}z{/accordion}'), '[NOT_YET:search]') !== false, 'later options noted');
+t_true(strpos(html('{accordion:wayfin=off}{panel A}z{/accordion}'), '[NOT_YET:wayfin]') !== false, 'later options noted');
+
+// --- Stage 5: search
+$e = fn (string $in, array $d = []) => html($in, $d);
+$x = $e('{accordion}{panel A}z{/accordion}');
+t_true(strpos($x, 'data-pf-find="1"') !== false && strpos($x, 'data-pf-highlight="first"') !== false, 'search layers on by default');
+t_true(strpos($x, 'data-pf-expand') === false, 'expand fallback off by default');
+$x = $e('{accordion:search=off}{panel A}z{/accordion}');
+t_true(strpos($x, 'data-pf-find') === false && strpos($x, 'data-pf-highlight') === false, 'search=off turns both layers off');
+$x = $e('{tabs:nosearch}{tab A}z{/tabs}');
+t_true(strpos($x, 'data-pf-find') === false && strpos($x, 'data-pf-highlight') === false, 'nosearch on tabs');
+$x = $e('{accordion:search=on}{panel A}z{/accordion}', ['find' => false]);
+t_true(strpos($x, 'data-pf-find') === false && strpos($x, 'data-pf-highlight="first"') !== false, 'find-in-page can be off while highlight stays on');
+$x = $e('{accordion}{panel A}z{/accordion}', ['highlight' => false]);
+t_true(strpos($x, 'data-pf-highlight') === false && strpos($x, 'data-pf-find="1"') !== false, 'highlight can be off while find stays on');
+t_true(strpos($e('{accordion}{panel A}z{/accordion}', ['highlight_mode' => 'all']), 'data-pf-highlight="all"') !== false, 'highlight mode all');
+t_true(strpos($e('{accordion}{panel A}z{/accordion}', ['expand' => true]), 'data-pf-expand="1"') !== false, 'expand fallback on accordions');
+t_true(strpos($e('{tabs}{tab A}z{/tabs}', ['expand' => true]), 'data-pf-expand') === false, 'expand fallback is not for tabs');
+t_true(strpos($e('{accordion:search=maybe}{panel A}z{/accordion}'), '[BAD_VALUE:search,maybe]') !== false, 'bad search value noted');
+t_true(strpos($e('{accordion:search}{panel A}z{/accordion}'), 'NOT_YET') === false, 'search is no longer a later option');
 
 // --- Stage 4: effects, flags, controls, badges
 $e = fn (string $in, array $d = []) => html($in, $d);

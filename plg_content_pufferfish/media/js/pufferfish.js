@@ -1,4 +1,4 @@
-/*! Pufferfish 0.4.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.5.0 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -10,6 +10,8 @@
     root.dispatchEvent(new CustomEvent(`pufferfish:${name}`, { bubbles: true, detail }));
   };
 
+  const root_has = (el, a) => el.hasAttribute(a);
+
   const kids = (el, cls) => Array.from(el.children).filter((c) => c.classList.contains(cls));
 
   const FOCUSABLE = 'a[href],button,input,select,textarea,summary,iframe,[tabindex]:not([tabindex="-1"]),video[controls],audio[controls]';
@@ -20,10 +22,44 @@
   };
 
   /** Sources that change a panel without anything moving: restoring a saved state or arriving on a link. */
-  const quiet = (source) => source === 'init' || source === 'remember' || source === 'hash';
+  const quiet = (source) => source === 'init' || source === 'remember' || source === 'hash' || source === 'search';
 
   /** Sources that come from a visitor pressing something on the widget itself. */
   const user = (source) => source === 'click' || source === 'keyboard' || source === 'menu';
+
+  /** Can this browser open a closed panel when its text is found (Ctrl+F or a text-fragment link)? Safari can't, and is left out on purpose. */
+  const canFind = () => 'onbeforematch' in document.documentElement;
+
+  /**
+   * Hide or show a panel. With find on, a closed panel is hidden=until-found, so the browser can search it and open it.
+   * Wayfin is told to skip headings inside a closed panel (they have a box, so it would list them).
+   */
+  const hide = (p, on, find) => {
+    if (!on) {
+      p.hidden = false;
+      p.removeAttribute('data-wayfin-ignore');
+      if (p.dataset.pfRole && !p.hasAttribute('role')) p.setAttribute('role', p.dataset.pfRole);
+      delete p.dataset.pfRole;
+    } else if (find) {
+      p.setAttribute('hidden', 'until-found');
+      p.setAttribute('data-wayfin-ignore', '');
+      // A closed region is not a landmark (a checker sees it, since it still has a box).
+      if (p.getAttribute('role') === 'region') {
+        p.dataset.pfRole = 'region';
+        p.removeAttribute('role');
+      }
+    } else {
+      p.hidden = true;
+    }
+  };
+
+  /** Did the browser reveal this panel because the address points into it? Then it counts as a link, not a search. */
+  const byLink = (panel) => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1).split('?')[0]); } catch (e) { return false; }
+    const el = id ? document.getElementById(id) : null;
+    return !!el && panel.contains(el);
+  };
 
   /** The reveal effect for a block: slide, fade or snap. Older markup said off, which is snap. */
   const effectOf = (root, fallback) => {
@@ -33,18 +69,18 @@
   };
 
   /** Show or hide a panel: slide its height, fade it, or just switch it. Motion is skipped when asked for less, and when quiet. */
-  const reveal = (rec, p, show, effect, still) => {
+  const reveal = (rec, p, show, effect, still, find) => {
     if (rec.anim) { rec.anim.cancel(); rec.anim = null; }
 
     // Fade only fades in. A panel that is closing goes at once, so a fading-in neighbour never shares the screen with it (that looked like a jump).
     if (still || effect === 'snap' || (effect === 'fade' && !show) || reduce.matches || !p.animate) {
-      p.hidden = !show;
+      hide(p, !show, find);
       return;
     }
 
     let a;
     if (effect === 'fade') {
-      if (show) p.hidden = false;
+      hide(p, false, find);
       a = p.animate(show ? [{ opacity: 0 }, { opacity: 1 }] : [], { duration: 200, easing: 'ease' });
       rec.anim = a;
       a.oncancel = () => { if (rec.anim === a) rec.anim = null; };
@@ -53,7 +89,7 @@
     }
 
     const h0 = p.getBoundingClientRect().height;
-    if (show) p.hidden = false;
+    if (show) hide(p, false, find);
     const h = show ? p.getBoundingClientRect().height : h0;
     p.style.overflow = 'hidden';
     a = p.animate(show ? [{ height: '0px' }, { height: `${h}px` }] : [{ height: `${h}px` }, { height: '0px' }], { duration: show ? 220 : 180, easing: 'ease' });
@@ -61,7 +97,7 @@
     // A cancelled animation must not clear a newer one's bookkeeping.
     const done = () => { if (rec.anim === a) { p.style.overflow = ''; rec.anim = null; } };
     a.oncancel = done;
-    a.onfinish = () => { if (!show && rec.anim === a) p.hidden = true; done(); };
+    a.onfinish = () => { if (!show && rec.anim === a) hide(p, true, find); done(); };
   };
 
   // ---- remembered state (the visitor's own browser only) ----
@@ -159,6 +195,7 @@
       this.root = root;
       this.multi = root.hasAttribute('data-pf-multi');
       this.effect = effectOf(root, 'slide');
+      this.find = root.hasAttribute('data-pf-find') && canFind();
       this.days = parseInt(root.getAttribute('data-pf-remember'), 10) || 0;
       this.hashOn = root.hasAttribute('data-pf-hash');
       this.items = kids(root, 'pf-item').map((item) => ({
@@ -177,6 +214,20 @@
       this.controls();
       if (root.hasAttribute('data-pf-copylink')) this.links();
       this.restore();
+      this.search();
+    }
+
+    /** Closed panels are searchable by the browser; when it finds text in one, open it. A browser that can't do that may start them open instead. */
+    search() {
+      if (!root_has(this.root, 'data-pf-find')) return;
+      if (!canFind()) {
+        if (root_has(this.root, 'data-pf-expand')) this.items.forEach((x) => { if (!this.isOpen(x)) this.set(x, true); hide(x.panel, false, false); });
+        return;
+      }
+      this.items.forEach((x) => {
+        if (!this.isOpen(x)) hide(x.panel, true, true);
+        x.panel.addEventListener('beforematch', () => this.open(x, byLink(x.panel) ? 'hash' : 'search'));
+      });
     }
 
     /** Open all / Close all, for blocks that can have several open. */
@@ -255,14 +306,14 @@
         this.items.forEach((o) => { if (o !== x && this.isOpen(o)) this.close(o, source); });
       }
       this.set(x, true);
-      reveal(x, x.panel, true, this.effect, quiet(source));
+      reveal(x, x.panel, true, this.effect, quiet(source), this.find);
       this.announce('open', x, source);
     }
 
     close(x, source) {
       if (!this.isOpen(x)) return;
       this.set(x, false);
-      reveal(x, x.panel, false, this.effect, quiet(source));
+      reveal(x, x.panel, false, this.effect, quiet(source), this.find);
       this.announce('close', x, source);
     }
 
@@ -304,6 +355,7 @@
       this.nav = kids(root, 'pf-nav')[0];
       this.wrap = kids(root, 'pf-panes')[0];
       this.effect = effectOf(root, 'snap');
+      this.find = root.hasAttribute('data-pf-find') && canFind();
       this.days = parseInt(root.getAttribute('data-pf-remember'), 10) || 0;
       this.hashOn = root.hasAttribute('data-pf-hash');
       this.manual = root.hasAttribute('data-pf-manual');
@@ -332,6 +384,16 @@
       this.layout();
       this.focusables();
       this.restore();
+      this.search();
+    }
+
+    /** Closed tab panes are searchable by the browser; when it finds text in one, show that tab. */
+    search() {
+      if (!this.find) return;
+      this.items.forEach((x) => {
+        if (this.mode !== 'stack' && !this.isOpen(x)) hide(x.panel, true, true);
+        x.panel.addEventListener('beforematch', () => this.open(x, byLink(x.panel) ? 'hash' : 'search'));
+      });
     }
 
     snapshot() {
@@ -396,7 +458,7 @@
         o.btn.tabIndex = on ? 0 : -1;
         o.btn.classList.toggle('pf-active', on);
         o.panel.classList.toggle('pf-active', on);
-        if (this.mode !== 'stack') o.panel.hidden = !on;
+        if (this.mode !== 'stack') hide(o.panel, !on, this.find);
       });
       if (changed && this.effect === 'fade' && !quiet(source) && !reduce.matches && this.mode !== 'stack' && x.panel.animate) {
         if (x.fade) x.fade.cancel();
@@ -415,7 +477,7 @@
       if (on) this.items.forEach((o) => { if (o !== x && this.isOpen(o)) this.expand(o, false, source); });
       x.btn.setAttribute('aria-expanded', on ? 'true' : 'false');
       x.item.classList.toggle('pf-open', on);
-      reveal(x, x.panel, on, this.effect, quiet(source));
+      reveal(x, x.panel, on, this.effect, quiet(source), this.find);
       this.active = on ? x.index : (this.active === x.index ? -1 : this.active);
       this.announce(x, on, source);
     }
@@ -502,7 +564,7 @@
         this.menuBox = box;
       } else if (mode === 'stack') {
         this.items.forEach((x) => {
-          x.panel.hidden = false;
+          hide(x.panel, false, false);
           x.panel.removeAttribute('role');
           x.panel.removeAttribute('aria-labelledby');
         });
@@ -525,7 +587,7 @@
         this.items.forEach((x, i) => {
           x.panel.setAttribute('role', 'tabpanel');
           x.panel.setAttribute('aria-labelledby', x.btn.id);
-          x.panel.hidden = i !== this.active;
+          hide(x.panel, i !== this.active, this.find);
         });
       } else if (mode === 'acc') {
         this.fromAccordion();
@@ -552,7 +614,7 @@
         else x.panel.removeAttribute('role');
         x.panel.classList.remove('pf-active');
         x.panel.classList.add('pf-body');
-        x.panel.hidden = !on;
+        hide(x.panel, !on, this.find);
         item.append(head, x.panel);
         this.wrap.append(item);
         x.item = item;
@@ -579,7 +641,7 @@
         x.panel.classList.remove('pf-body');
         x.panel.classList.toggle('pf-active', on);
         x.panel.setAttribute('role', 'tabpanel');
-        x.panel.hidden = !on;
+        hide(x.panel, !on, this.find);
         this.wrap.append(x.panel);
         if (x.item) x.item.remove();
         x.item = null;
@@ -633,25 +695,87 @@
     return hit.w.isOpen(hit.x) ? close(id, source) : open(id, source);
   };
 
-  /** A #panel-id in the address opens that panel (and the ones around it) and scrolls to it. Other anchors are left alone. */
-  const arrive = () => {
-    let id = '';
-    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
-    const hit = id ? find(id) : null;
-    if (!hit) return;
-    open(id, 'hash');
+  const scrollTo = (hit, block) => {
     requestAnimationFrame(() => {
       const el = hit.x.btn.offsetParent !== null ? hit.x.btn : hit.w.root;
-      if (el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+      if (el.scrollIntoView) el.scrollIntoView({ block });
     });
   };
 
-  window.Pufferfish = { version: '0.4.1', init, open, close, toggle };
+  /** Lower case, accents removed, so "cafe" finds "Café". */
+  const fold = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  /**
+   * Smart Search puts the words searched for in a highlight= value: base64 of a JSON list. Joomla can also leave it after
+   * an #anchor (page#id?highlight=...), so both places are read.
+   */
+  const terms = () => {
+    const raw = new URLSearchParams(location.search).get('highlight')
+      || new URLSearchParams(location.hash.indexOf('?') > -1 ? location.hash.slice(location.hash.indexOf('?')) : '').get('highlight');
+    if (!raw) return [];
+    try {
+      const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/').replace(/ /g, '+'));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      const list = JSON.parse(new TextDecoder().decode(bytes));
+      return (Array.isArray(list) ? list : [])
+        .filter((t) => typeof t === 'string')
+        .map((t) => fold(t).trim())
+        .filter((t) => t.length > 1)
+        .slice(0, 10);
+    } catch (e) {
+      return [];
+    }
+  };
+
+  const HIGHLIGHT_CAP = 8;
+
+  /** Open the panels (or the tab) whose text holds a searched-for word, a block at a time, outer blocks first. */
+  const highlight = () => {
+    const list = terms();
+    if (!list.length) return null;
+    let opened = 0;
+    let firstHit = null;
+    document.querySelectorAll('.pf[data-pf-highlight]').forEach((root) => {
+      const w = registry.get(root);
+      if (!w) return;
+      const all = root.getAttribute('data-pf-highlight') === 'all' && w instanceof Accordion;
+      const hits = w.items.filter((x) => {
+        const text = fold(`${labelOf(x)} ${x.panel.textContent}`);
+        return list.some((t) => text.indexOf(t) > -1);
+      });
+      (all ? hits : hits.slice(0, 1)).forEach((x) => {
+        if (opened >= HIGHLIGHT_CAP) return;
+        if (!w.isOpen(x)) { open(x.panel.id, 'search'); opened += 1; }
+        if (!firstHit) firstHit = { w, x };
+      });
+    });
+    return firstHit;
+  };
+
+  /** A #panel-id in the address opens that panel (and the ones around it) and scrolls to it. Other anchors are left alone. */
+  const arrive = () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1).split('?')[0]); } catch (e) { return false; }
+    const hit = id ? find(id) : null;
+    if (!hit) return false;
+    open(id, 'hash');
+    scrollTo(hit, 'start');
+    return true;
+  };
+
+  /** On arrival a link to a panel wins; otherwise the words from a search result decide. */
+  const land = () => {
+    if (arrive()) return;
+    const hit = highlight();
+    if (hit) scrollTo(hit, 'center');
+  };
+
+  window.Pufferfish = { version: '0.5.0', init, open, close, toggle };
 
   const boot = () => {
     init();
     prune();
-    arrive();
+    land();
     window.addEventListener('hashchange', arrive);
   };
 

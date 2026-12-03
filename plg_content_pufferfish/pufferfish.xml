@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.4.1</version>
+	<version>0.5.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -122,6 +122,24 @@
 				<field name="copylink" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_COPYLINK_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_COPYLINK_DESC" default="0" layout="joomla.form.field.radio.switcher">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
+				</field>
+			</fieldset>
+			<fieldset name="search" label="PLG_CONTENT_PUFFERFISH_FIELDSET_SEARCH">
+				<field name="find" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FIND_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FIND_DESC" default="1" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="expand" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_EXPAND_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_EXPAND_DESC" default="0" layout="joomla.form.field.radio.switcher" showon="find:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="highlight" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHT_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHT_DESC" default="1" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="highlight_mode" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHTMODE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHTMODE_DESC" default="first" showon="highlight:1">
+					<option value="first">PLG_CONTENT_PUFFERFISH_HIGHLIGHTMODE_FIRST</option>
+					<option value="all">PLG_CONTENT_PUFFERFISH_HIGHLIGHTMODE_ALL</option>
 				</field>
 			</fieldset>
 			<fieldset name="advanced">

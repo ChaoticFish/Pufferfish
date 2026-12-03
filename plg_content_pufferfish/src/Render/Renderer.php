@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.4.1
+ * @version     0.5.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -43,7 +43,7 @@ final class Renderer
     /** Options every block understands. */
     private const COMMON = [
         'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon',
-        'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered',
+        'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered', 'search', 'nosearch',
     ];
 
     /** Options only an accordion uses. */
@@ -54,7 +54,7 @@ final class Renderer
 
     /** Options on the roadmap that later versions will use; accepted now, ignored with a note. */
     private const LATER = [
-        'iconpos', 'search', 'wayfin', 'from', 'fields', 'order', 'limit', 'disabled',
+        'iconpos', 'wayfin', 'from', 'fields', 'order', 'limit', 'disabled',
     ];
 
     /** Longest panel badge, in characters. */
@@ -123,6 +123,10 @@ final class Renderer
             'hash'          => false,
             'copylink'      => false,
             'numbered'      => false,
+            'find'           => true,
+            'highlight'      => true,
+            'highlight_mode' => 'first',
+            'expand'         => false,
             'controls_open'  => 'Open all',
             'controls_close' => 'Close all',
             'said_open'      => 'All sections opened',
@@ -340,6 +344,21 @@ final class Renderer
 
         if ($this->flag($o, 'hash', (bool) $this->d['hash'], $out)) {
             $data .= ' data-pf-hash="1"';
+        }
+
+        // Search: closed panels findable by the browser, and opened by Smart Search's highlight terms.
+        if ($this->flag($o, 'search', true, $out)) {
+            if ($this->d['find']) {
+                $data .= ' data-pf-find="1"';
+
+                if ($c->type === 'accordion' && $this->d['expand']) {
+                    $data .= ' data-pf-expand="1"';
+                }
+            }
+
+            if ($this->d['highlight']) {
+                $data .= ' data-pf-highlight="' . ($this->d['highlight_mode'] === 'all' ? 'all' : 'first') . '"';
+            }
         }
 
         return ['classes' => $classes, 'style' => $style, 'data' => $data];

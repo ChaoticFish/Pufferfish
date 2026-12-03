@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.4.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.5.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -97,6 +97,7 @@ const EN = {
   ANIM_SNAP: 'Snap (instant)',
   REMEMBER: 'Remember what the visitor opened',
   HASH: 'Update the address when opened',
+  SEARCH: 'Search opens closed sections',
   NUMBERED: 'Number the sections',
   CONTROLS: 'Open all / Close all buttons',
   CONTROLS_HINT: 'Only for sections that can be open together (Several at once).',
@@ -154,7 +155,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 export const defaultOpts = () => ({
   mode: '', open: '', h: '', density: '', round: '', icon: '', accent: '', class: '',
   pos: '', align: '', manual: false, phone: '', bp: '', label: '', anim: '', printOff: false,
-  remember: '', hash: '', numbered: '', controls: '', copylink: '',
+  remember: '', hash: '', numbered: '', search: '', controls: '', copylink: '',
 });
 
 export const defaultState = (type = 'accordion') => ({
@@ -203,6 +204,7 @@ export function buildTag(state) {
   flag('remember', true);
   flag('hash', true);
   flag('numbered', true);
+  flag('search', true);
   flag('controls', !tabs);
   flag('copylink', !tabs);
   if (o.printOff) opts.push('print=off');
@@ -447,6 +449,7 @@ function openDialog() {
     const rememberSel = flagSel();
     const hashSel = flagSel();
     const numberedSel = flagSel();
+    const searchSel = flagSel();
     const controlsSel = flagSel();
     const copylinkSel = flagSel();
     const printCb = check();
@@ -476,6 +479,7 @@ function openDialog() {
       optField('numbered', t('NUMBERED'), numberedSel),
       optField('remember', t('REMEMBER'), rememberSel),
       optField('hash', t('HASH'), hashSel),
+      optField('search', t('SEARCH'), searchSel),
       optField('controls', t('CONTROLS'), controlsSel, { forType: 'accordion', hint: t('CONTROLS_HINT') }),
       optField('copylink', t('COPYLINK'), copylinkSel, { forType: 'accordion' }),
       optField('printOff', t('PRINT_OFF'), printCb, { bool: true, wide: true })));
@@ -495,7 +499,7 @@ function openDialog() {
       set(phoneSel, D.phone);
       const flagLabel = (v) => (v === 'on' ? t('FLAG_ON') : t('FLAG_OFF'));
       set(animSel, tabsMode() ? D.tabsAnim : D.anim);
-      [['remember', rememberSel], ['hash', hashSel], ['numbered', numberedSel], ['controls', controlsSel], ['copylink', copylinkSel]]
+      [['remember', rememberSel], ['hash', hashSel], ['numbered', numberedSel], ['search', searchSel], ['controls', controlsSel], ['copylink', copylinkSel]]
         .forEach(([k, sel]) => set(sel, D[k] ? flagLabel(D[k]) : ''));
       // Tabs have no slide.
       const slideOpt = animSel.querySelector('option[value="slide"]');
@@ -574,8 +578,8 @@ function openDialog() {
       });
       const styleKeys = ['density', 'round', 'icon', 'accent', 'class'];
       const behKeys = tabsMode()
-        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'anim', 'numbered', 'remember', 'hash', 'printOff']
-        : ['mode', 'open', 'h', 'label', 'anim', 'numbered', 'remember', 'hash', 'controls', 'copylink', 'printOff'];
+        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'printOff']
+        : ['mode', 'open', 'h', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'controls', 'copylink', 'printOff'];
       const n = (keys) => keys.filter((k) => state.opts[k]).length;
       const setCount = (sec, v) => { sec.count.hidden = !v; sec.count.textContent = v ? String(v) : ''; };
       setCount(style, n(styleKeys));

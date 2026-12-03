@@ -1,4 +1,4 @@
-/*! Pufferfish 0.4.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.5.0 | Chaotic Fish Design | GPL-2.0-or-later */
 /* Self-contained: no Bootstrap CSS or JS needed. Colors follow the site theme through Bootstrap's --bs-* variables when they exist and fall back to plain values when they don't. */
 
 /*=== Tokens ===*/
@@ -180,6 +180,9 @@
 
 /*=== Editor notes (editors only) ===*/
 .pf-note{background:#fff3cd;border:1px solid #997404;border-radius:.25rem;color:#664d03;display:block;font-size:.85rem;margin:0 0 .5rem;padding:.35rem .6rem;}
+
+/*=== Stage 5: closed panels the browser can search (Bootstrap Reboot hides every [hidden] with !important, which would stop that) ===*/
+.pf-body[hidden=until-found],.pf-pane[hidden=until-found]{display:block!important;}
 
 /*=== Stage 4: badges, numbers, Open all / Close all, copy-link ===*/
 .pf-badge{align-self:center;background:color-mix(in srgb,var(--pf-accent) 22%,var(--pf-bg));border-radius:999px;color:var(--pf-fg);flex:0 0 auto;font-size:.75em;font-weight:600;line-height:1.4;padding:.1em .6em;white-space:nowrap;}

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.4.1
+ * @version     0.5.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -134,6 +134,10 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
                 'hash'          => (bool) $p->get('hash', 0),
                 'copylink'      => (bool) $p->get('copylink', 0),
                 'numbered'      => (bool) $p->get('numbered', 0),
+                'find'           => (bool) $p->get('find', 1),
+                'highlight'      => (bool) $p->get('highlight', 1),
+                'highlight_mode' => $p->get('highlight_mode', 'first') === 'all' ? 'all' : 'first',
+                'expand'         => (bool) $p->get('expand', 0),
                 'controls_open'  => $this->labelParam('controls_open', 'PLG_CONTENT_PUFFERFISH_CONTROLS_OPEN'),
                 'controls_close' => $this->labelParam('controls_close', 'PLG_CONTENT_PUFFERFISH_CONTROLS_CLOSE'),
                 'said_open'      => Text::_('PLG_CONTENT_PUFFERFISH_SAID_OPEN'),

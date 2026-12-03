@@ -11,7 +11,7 @@ Within 30 days…
 {/accordion}
 ```
 
-- **Version:** 0.4.1 (test build, not published)
+- **Version:** 0.5.0 (test build, not published)
 - **Requires:** Joomla 5 and 6, PHP 8.2+
 - **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish` and the editor button `plg_editors-xtd_pufferfish`
 - **Dependencies:** none. No Bootstrap, no jQuery, no CDN: the markup, styles and script are Pufferfish's own, so it works the same with or without Bootstrap on your template.
@@ -22,7 +22,7 @@ Within 30 days…
 
 ## Install
 
-1. Install `pkg_pufferfish-0.4.1.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
+1. Install `pkg_pufferfish-0.5.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
 2. Put a tag in an article. For Custom HTML modules, set **Advanced → Prepare Content = Yes**.
 3. Settings: **System → Plugins → Content - Pufferfish**.
 
@@ -79,6 +79,7 @@ Values the plugin wouldn't accept (a bad name, accent, class, label or breakpoin
 | `remember` / `noremember` | keep the open panels (or the chosen tab) in the visitor's own browser and bring them back next visit |
 | `hash` / `nohash` | write `#panel-id` into the address when a visitor opens a panel, so the address can be shared |
 | `controls` / `nocontrols` | Open all and Close all buttons (accordions that open several panels, so use it with `multi`) |
+| `search` / `nosearch` | search finds and opens closed panels (default on; `search=off` switches off both layers below for this block) |
 | `copylink` / `nocopylink` | a small `#` button in each accordion header that copies a link straight to that panel |
 | `print=off` | don't open every panel when printing |
 | `label=` | a name for the block, read by screen readers |
@@ -129,6 +130,19 @@ The accordion mode moves the same buttons and panes, so ids and links keep worki
 ```
 
 `badge=` puts a small label beside the title. Plain text only, 24 characters at most.
+
+### Search
+
+Two things help visitors find text inside closed panels. Each has its own switch under the plugin's **Search** tab, and `search=off` turns both off for one block.
+
+- **Find in page.** Closed panels are marked so the browser can search them. Ctrl+F (or a link to highlighted text, `#:~:text=…`) finds words inside a closed panel or an inactive tab and opens it. This works in Chrome, Edge and Firefox (a recent one). In other browsers, including Safari and every browser on an iPhone, the panels stay plainly closed until clicked. The Search tab has an option to start accordion panels open in those browsers, so Ctrl+F can find everything; it's off to begin with. Tabs are never expanded.
+- **Smart Search results.** When a visitor arrives from a search result, the address carries Joomla's `highlight` words. Pufferfish opens the first panel (or tab) that contains one of them, on every block, outer blocks first, and scrolls to it. Case and accents are ignored (`cafe` finds `Café`), and one-letter words are skipped. The Search tab can open every matching accordion panel instead (at most 8 on the page). A `#panel-id` in the address wins over highlight words. Joomla sometimes puts the words after the `#anchor`; both orders work.
+
+Closed panels also tell Wayfin to skip them (`data-wayfin-ignore`), so headings inside a closed panel don't show up in its menu; the attribute comes off when the panel opens.
+
+**Linking to a panel from other tools.** Any link to the page can end in `#panel-id`, or carry `?highlight=` followed by the base64 of a JSON list of words (for example `["returns"]`). Neither needs anything from the tool that makes the link.
+
+Smart Search's own index reads closed panels, because while indexing Pufferfish turns tags into plain headings and text.
 
 ### Behavior
 
@@ -202,15 +216,23 @@ Pufferfish.init(someElement);      // set up blocks added to the page later
 
 ---
 
-## What 0.4 does and doesn't do
+## What 0.5 does and doesn't do
 
-Does: slide, fade or snap reveals, remember state, Open all and Close all, hash and deep links (through nested tabs and panels), copy-link, numbered panels, badges, and everything in 0.3: an editor button for accordions and tabs (with Copy), accordions and tabs, eight looks (Boxed, Simple, Line, Cards, Pills, Chaos, Dark, Bare) for both, tab strips on top or at the side, four ways to handle a phone, nesting to three levels (tabs in accordions and the other way around), class and accent per block and panel, density and radius, keyboard (Tab, Enter, Space, arrows, Home, End), slide animation on accordions with reduced-motion respected, print shows every panel under its title, no-JavaScript shows every panel, Smart Search indexes panel text as plain headings and text, feeds and raw output get plain headings and text.
+Does: find-in-page and Smart Search opening of closed panels, slide, fade or snap reveals, remember state, Open all and Close all, hash and deep links (through nested tabs and panels), copy-link, numbered panels, badges, and everything in 0.3: an editor button for accordions and tabs (with Copy), accordions and tabs, eight looks (Boxed, Simple, Line, Cards, Pills, Chaos, Dark, Bare) for both, tab strips on top or at the side, four ways to handle a phone, nesting to three levels (tabs in accordions and the other way around), class and accent per block and panel, density and radius, keyboard (Tab, Enter, Space, arrows, Home, End), slide animation on accordions with reduced-motion respected, print shows every panel under its title, no-JavaScript shows every panel, Smart Search indexes panel text as plain headings and text, feeds and raw output get plain headings and text.
 
-Not yet (accepted now, ignored with a note, arriving in later versions): search opening closed panels (0.5), Wayfin (0.6), panels from articles (0.7), FontAwesome and custom icons (0.8), tooltips (0.9).
+Not yet (accepted now, ignored with a note, arriving in later versions): Wayfin (0.6), panels from articles (0.7), FontAwesome and custom icons (0.8), tooltips (0.9).
 
 ---
 
 ## Changelog
+
+### 0.5.0 (test build)
+
+- Search: closed panels and inactive tabs can be found with the browser's find-in-page and text-fragment links, and open when text in them is found (Chrome, Edge, Firefox).
+- Arriving from a Smart Search result opens the panel or tab that holds the searched words (first match or all, your choice), through nested blocks, and scrolls to it.
+- A new **Search** tab in the plugin settings: find-in-page, panels to open for search results, and an optional "open every accordion panel" for browsers that can't search closed ones. `search=off` per tag. The editor button has the switch too.
+- Closed panels tell Wayfin to skip their headings.
+- Events from these openings have the source `search`; opening because the address points into a panel is `hash`.
 
 ### 0.4.1 (test build)
 

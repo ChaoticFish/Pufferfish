@@ -87,6 +87,16 @@ TXT;
 $rb = (new TagParser())->parse($behavior);
 $bbody = $rend->render($rb['parts']);
 
+$search = <<<'TXT'
+<h2>Search</h2>
+<p>{accordion sa|boxed}{panel Alpha|id=sa1}Plain words here.{panel Bravo|id=sa2}The zephyrquartz appears here.{panel Charlie|id=sa3}Un caf&eacute; cr&egrave;me, please.{/accordion}</p>
+<p>{accordion sm:multi}{panel M1|id=sm1}Mango first.{panel M2|id=sm2}Mango smoothie.{panel M3|id=sm3}Something else.{/accordion}</p>
+<p>{tabs st}{tab T1|id=st1}First tab.{tab T2|id=st2}The uniquetabword is here.{tab T3|id=st3}Third.{/tabs}</p>
+<p>{tabs so:phone=accordion,bp=600}{tab Out1|id=so1}Nothing.{tab Out2|id=so2}{accordion si}{panel In1|id=si1}foo{panel In2|id=si2}The deepneedle is here.{/accordion}{/tabs}</p>
+<p>{accordion sx:search=off}{panel X1|id=sx1}The offword is secret.{/accordion}</p>
+TXT;
+$rs = (new TagParser())->parse($search);
+
 $noscript = '<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}</style></noscript>';
 
 function page(string $body, string $head, string $title, string $theme = '', string $foot = ''): string {
@@ -102,4 +112,8 @@ file_put_contents("$out/nojs.html", page($body, $own, 'No script'));
 file_put_contents("$out/behavior.html", page($bbody, $own . $js, 'Behavior'));
 file_put_contents("$out/behavior-nojs.html", page($bbody, $own, 'Behavior, no script'));
 file_put_contents("$out/behavior-bs.html", page($bbody, '<link rel="stylesheet" href="bootstrap.min.css">' . $own . $js, 'Behavior with Bootstrap', 'dark'));
+foreach ([['search', []], ['search-all', ['highlight_mode' => 'all']], ['search-expand', ['expand' => true]]] as [$n, $d]) {
+    $sb = (new Renderer($d))->render($rs['parts']);
+    file_put_contents("$out/$n.html", page($sb, $own . $js, 'Search'));
+}
 echo "wrote $out\n";

@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exp = (p, id) => p.getAttribute('#' + id, 'aria-expanded');
 const sel = (p2, id) => p2.getAttribute('#' + id, 'aria-selected');
 const act2 = (p2) => p2.evaluate(() => document.activeElement.id);
-const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, id);
+const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hasAttribute('hidden'), id);
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
