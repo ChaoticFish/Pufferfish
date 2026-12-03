@@ -1,4 +1,4 @@
-/*! Pufferfish 0.4.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.4.1 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -36,7 +36,8 @@
   const reveal = (rec, p, show, effect, still) => {
     if (rec.anim) { rec.anim.cancel(); rec.anim = null; }
 
-    if (still || effect === 'snap' || reduce.matches || !p.animate) {
+    // Fade only fades in. A panel that is closing goes at once, so a fading-in neighbour never shares the screen with it (that looked like a jump).
+    if (still || effect === 'snap' || (effect === 'fade' && !show) || reduce.matches || !p.animate) {
       p.hidden = !show;
       return;
     }
@@ -44,10 +45,10 @@
     let a;
     if (effect === 'fade') {
       if (show) p.hidden = false;
-      a = p.animate(show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: show ? 200 : 150, easing: 'ease' });
+      a = p.animate(show ? [{ opacity: 0 }, { opacity: 1 }] : [], { duration: 200, easing: 'ease' });
       rec.anim = a;
       a.oncancel = () => { if (rec.anim === a) rec.anim = null; };
-      a.onfinish = () => { if (!show && rec.anim === a) p.hidden = true; if (rec.anim === a) rec.anim = null; };
+      a.onfinish = () => { if (rec.anim === a) rec.anim = null; };
       return;
     }
 
@@ -645,7 +646,7 @@
     });
   };
 
-  window.Pufferfish = { version: '0.4.0', init, open, close, toggle };
+  window.Pufferfish = { version: '0.4.1', init, open, close, toggle };
 
   const boot = () => {
     init();

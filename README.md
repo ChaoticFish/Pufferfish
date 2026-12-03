@@ -11,7 +11,7 @@ Within 30 days…
 {/accordion}
 ```
 
-- **Version:** 0.4.0 (test build, not published)
+- **Version:** 0.4.1 (test build, not published)
 - **Requires:** Joomla 5 and 6, PHP 8.2+
 - **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish` and the editor button `plg_editors-xtd_pufferfish`
 - **Dependencies:** none. No Bootstrap, no jQuery, no CDN: the markup, styles and script are Pufferfish's own, so it works the same with or without Bootstrap on your template.
@@ -22,7 +22,7 @@ Within 30 days…
 
 ## Install
 
-1. Install `pkg_pufferfish-0.4.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
+1. Install `pkg_pufferfish-0.4.1.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
 2. Put a tag in an article. For Custom HTML modules, set **Advanced → Prepare Content = Yes**.
 3. Settings: **System → Plugins → Content - Pufferfish**.
 
@@ -74,7 +74,7 @@ Values the plugin wouldn't accept (a bad name, accent, class, label or breakpoin
 | `density=` | `compact`, `cozy`, `roomy` |
 | `round=` | `none`, `sm`, `md`, `pill` |
 | `icon=` | `chevron`, `plus`, `caret`, `none` |
-| `anim=` | how a panel appears: `slide` (accordion default), `fade`, or `snap` (instant, and the tabs default). `off` means `snap`. Tabs can't slide. Visitors whose device asks for less motion always get `snap`. |
+| `anim=` | how a panel appears: `slide` (accordion default), `fade` (the new panel fades in; the old one goes at once), or `snap` (instant, and the tabs default). `off` means `snap`. Tabs can't slide. Visitors whose device asks for less motion always get `snap`. |
 | `numbered` / `nonumbered` | 1., 2., 3. before each title |
 | `remember` / `noremember` | keep the open panels (or the chosen tab) in the visitor's own browser and bring them back next visit |
 | `hash` / `nohash` | write `#panel-id` into the address when a visitor opens a panel, so the address can be shared |
@@ -211,6 +211,10 @@ Not yet (accepted now, ignored with a note, arriving in later versions): search 
 ---
 
 ## Changelog
+
+### 0.4.1 (test build)
+
+- Fade now only fades the panel that is opening; the one closing goes at once, so changing panels in a one-at-a-time accordion no longer blips.
 
 ### 0.4.0 (test build)
 

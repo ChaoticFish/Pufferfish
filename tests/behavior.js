@@ -97,7 +97,7 @@ const hook = (p) => p.evaluate(() => {
     ok(s.n === 0 && !s.hidden && s.overflow === '', tag + 'fade finished clean', s);
     await p.click('#bf1-btn');
     s = await probe('bf1');
-    ok(reduced ? s.hidden : (s.n === 1 && !s.hidden), tag + 'fade close keeps the panel until it has faded', s);
+    ok(s.hidden && s.n === 0, tag + 'fade close is instant (only the opening panel fades)', s);
     await sleep(400);
     ok(await hidden(p, 'bf1') === true, tag + 'fade close ends hidden');
 
