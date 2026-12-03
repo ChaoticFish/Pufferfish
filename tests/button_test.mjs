@@ -75,6 +75,12 @@ s = defaultState('accordion'); s.look = 'nope'; ok(!buildTag(s).text.includes('|
   t4.opts.anim = 'snap';
   eq(buildTag(t4).text.split('\n')[0], '{tabs:anim=snap,noremember}', 'tabs can snap');
   const a4 = defaultState('accordion');
+  const w1 = defaultState('accordion'); w1.opts.wayfin = 'group';
+  eq(buildTag(w1).text.split('\n')[0], '{accordion:wayfin=group}', 'accordion wayfin=group');
+  w1.opts.wayfin = 'tabs';
+  eq(buildTag(w1).text.split('\n')[0], '{accordion}', 'wayfin=tabs is not offered for accordions');
+  const w2 = defaultState('tabs'); w2.opts.wayfin = 'tabs';
+  eq(buildTag(w2).text.split('\n')[0], '{tabs:wayfin=tabs}', 'tab sets can take one item per tab');
   a4.opts.anim = 'bogus'; a4.opts.numbered = 'maybe';
   eq(buildTag(a4).text.split('\n')[0], '{accordion}', 'unknown effect and flag values are left out');
   a4.panels[0].badge = 'New'; a4.panels[1].badge = 'Almost done'; a4.panels[2].badge = '  ';

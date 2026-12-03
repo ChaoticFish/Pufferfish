@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.5.1
+ * @version     0.6.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -43,7 +43,7 @@ final class Renderer
     /** Options every block understands. */
     private const COMMON = [
         'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon',
-        'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered', 'search', 'nosearch',
+        'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered', 'search', 'nosearch', 'wayfin',
     ];
 
     /** Options only an accordion uses. */
@@ -54,8 +54,11 @@ final class Renderer
 
     /** Options on the roadmap that later versions will use; accepted now, ignored with a note. */
     private const LATER = [
-        'iconpos', 'wayfin', 'from', 'fields', 'order', 'limit', 'disabled',
+        'iconpos', 'from', 'fields', 'order', 'limit', 'disabled',
     ];
+
+    /** Wayfin menu choices (tabs is for tab sets only). */
+    private const WAYFIN = ['on', 'group', 'off', 'tabs'];
 
     /** Longest panel badge, in characters. */
     private const BADGE_MAX = 24;
@@ -133,6 +136,8 @@ final class Renderer
             'said_closed'    => 'All sections closed',
             'link_label'     => 'Copy link to %s',
             'link_copied'    => 'Link copied',
+            'wayfin'         => 'on',
+            'wayfin_label'   => 'Sections',
         ];
 
         // Older settings stored the slide animation as on or off.
@@ -427,6 +432,54 @@ final class Renderer
         return $default;
     }
 
+    /**
+     * How this block shows in a Wayfin menu, as attributes for the wrapper: panel titles listed (on), under a group
+     * label (group), left out (off), or for tab sets one item for the whole set (on, group) or one per tab (tabs).
+     *
+     * @return array{0: string, 1: bool}  the wrapper attributes, and whether each tab button is its own menu item
+     */
+    private function wayfin(Container $c, string &$out): array
+    {
+        $o    = $c->opts;
+        $mode = $this->choice($o['wayfin'] ?? null, self::WAYFIN, (string) $this->d['wayfin'], 'wayfin', $out);
+
+        if ($c->type === 'accordion') {
+            if ($mode === 'tabs') {
+                $out .= $this->note('NOT_FOR_TYPE', ['wayfin=tabs', $c->type]);
+                $mode = 'on';
+            }
+
+            if ($mode === 'off') {
+                return [' data-wayfin-ignore', false];
+            }
+
+            return [$mode === 'group' ? ' data-wayfin-separator="' . Text::esc($this->wayfinLabel($c)) . '"' : '', false];
+        }
+
+        if ($mode === 'off') {
+            return [' data-wayfin-ignore', false];
+        }
+
+        // Tab buttons are not headings and share one height, so the set is one item (headings inside stay out of the menu).
+        if ($mode === 'tabs') {
+            return [' data-wayfin-ignore', true];
+        }
+
+        return [' data-wayfin-heed="' . Text::esc($this->wayfinLabel($c)) . '" data-wayfin-ignore', false];
+    }
+
+    /** The menu label for a block: its label=, else its name, else the site default. */
+    private function wayfinLabel(Container $c): string
+    {
+        $l = isset($c->opts['label']) && \is_string($c->opts['label']) ? trim(mb_substr(Text::plain($c->opts['label']), 0, 80)) : '';
+
+        if ($l === '' && $c->name !== '') {
+            $l = ucfirst(trim(str_replace(['-', '_'], ' ', $c->name)));
+        }
+
+        return $l !== '' ? $l : (string) $this->d['wayfin_label'];
+    }
+
     /** A panel's badge text, or '' . */
     private function badge(Item $item): string
     {
@@ -470,7 +523,8 @@ final class Renderer
         $ids    = $this->panelIds($c, $wrapId, $out);
         $open   = $this->openSet($c, $ids, $multi, $out);
 
-        $bits = $this->wrapperBits($c, $look, $out);
+        $bits   = $this->wrapperBits($c, $look, $out);
+        $wayfin = $this->wayfin($c, $out);
 
         $controlsOn = $this->flag($o, 'controls', (bool) $this->d['controls'], $out);
         $linkOn     = $this->flag($o, 'copylink', (bool) $this->d['copylink'], $out);
@@ -486,7 +540,7 @@ final class Renderer
 
         $attrs = ' id="' . Text::esc($wrapId) . '" class="' . Text::esc(implode(' ', $bits['classes'])) . '"'
             . ' data-pf="accordion"' . ($multi ? ' data-pf-multi="1"' : '')
-            . $bits['data']
+            . $bits['data'] . $wayfin[0]
             . ($linkOn ? ' data-pf-copylink="1" data-pf-link-label="' . Text::esc((string) $this->d['link_label']) . '" data-pf-link-copied="' . Text::esc((string) $this->d['link_copied']) . '"' : '')
             . ' style="' . Text::esc(implode(';', $bits['style'])) . '"';
 
@@ -563,7 +617,8 @@ final class Renderer
         $bp     = $this->breakpoint($o['bp'] ?? null, $out);
         $manual = isset($o['manual']) && $o['manual'] !== false;
 
-        $bits = $this->wrapperBits($c, $look, $out);
+        $bits   = $this->wrapperBits($c, $look, $out);
+        $wayfin = $this->wayfin($c, $out);
 
         $classes   = $bits['classes'];
         $classes[] = 'pf-pos-' . $pos;
@@ -579,7 +634,7 @@ final class Renderer
             . ' data-pf="tabs" data-pf-phone="' . $phone . '" data-pf-bp="' . $bp . '" data-pf-h="' . $level . '"'
             . ' data-pf-menu-label="' . Text::esc($menu) . '"'
             . ($manual ? ' data-pf-manual="1"' : '')
-            . $bits['data']
+            . $bits['data'] . $wayfin[0]
             . ' style="' . Text::esc(implode(';', $bits['style'])) . '"';
 
         $listLabel = '';
@@ -613,7 +668,7 @@ final class Renderer
 
             $html .= '<button type="button" role="tab" class="pf-tab' . ($isOn ? ' pf-active' : '') . ($extra !== '' ? ' ' . Text::esc($extra) : '') . '"'
                 . ' id="' . Text::esc($id) . '-btn" aria-selected="' . ($isOn ? 'true' : 'false') . '" aria-controls="' . Text::esc($id) . '"'
-                . ' tabindex="' . ($isOn ? '0' : '-1') . '"' . $st . '>'
+                . ' tabindex="0"' . ($wayfin[1] ? ' data-wayfin-heed="' . Text::esc(trim(Text::plain($item->title)) ?: 'Untitled') . '"' : '') . $st . '>'
                 . '<span class="pf-title">' . $title . '</span>' . $this->badge($item) . '<span class="pf-icon" aria-hidden="true"></span></button>';
 
             $panes .= '<div class="pf-pane' . ($isOn ? ' pf-active' : '') . ($extra !== '' ? ' ' . Text::esc($extra) : '') . '" id="' . Text::esc($id) . '"'

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.5.1
+ * @version     0.6.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -144,6 +144,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
                 'said_closed'    => Text::_('PLG_CONTENT_PUFFERFISH_SAID_CLOSED'),
                 'link_label'     => Text::_('PLG_CONTENT_PUFFERFISH_LINK_LABEL'),
                 'link_copied'    => Text::_('PLG_CONTENT_PUFFERFISH_LINK_COPIED'),
+                'wayfin'         => \in_array($p->get('wayfin', 'on'), ['on', 'group', 'off'], true) ? (string) $p->get('wayfin', 'on') : 'on',
+                'wayfin_label'   => Text::_('PLG_CONTENT_PUFFERFISH_WAYFIN_LABEL'),
             ], function (string $code, array $args): string {
                 return $this->noteHtml($code, $args);
             });

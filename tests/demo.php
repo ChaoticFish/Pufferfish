@@ -116,4 +116,23 @@ foreach ([['search', []], ['search-all', ['highlight_mode' => 'all']], ['search-
     $sb = (new Renderer($d))->render($rs['parts']);
     file_put_contents("$out/$n.html", page($sb, $own . $js, 'Search'));
 }
+// Wayfin beside Pufferfish
+$wtxt = <<<'TXT'
+<h2>Intro heading</h2><p>Some intro text.</p>
+<p>{accordion wa}{panel Alpha|id=wa1}Alpha text.{panel Beta|id=wa2}Beta text.{panel Gamma|id=wa3}Gamma text.{/accordion}</p>
+<p style="height:900px">Spacer.</p>
+<h2>Middle heading</h2>
+<p>{accordion wg:wayfin=group,label="Group label"}{panel One|id=wg1}One.{panel Two|id=wg2}Two.{panel Three|id=wg3}Three.{/accordion}</p>
+<p style="height:900px">Spacer.</p>
+<p>{accordion wo:wayfin=off}{panel Hidden A|id=wo1}A.{panel Hidden B|id=wo2}B.{/accordion}</p>
+<p>{tabs wt:label="The tab set"}{tab T1|id=wt1}First.{tab T2|id=wt2}Second.{/tabs}</p>
+<p style="height:900px">Spacer.</p>
+<p>{tabs wx:wayfin=tabs}{tab X1|id=wx1}First.{tab X2|id=wx2}Second.{tab X3|id=wx3}Third.{/tabs}</p>
+<h2>Last heading</h2><p style="height:900px">End.</p>
+TXT;
+$wr = (new TagParser())->parse($wtxt);
+$wb = (new Renderer([]))->render($wr['parts']);
+$wf = '<link rel="stylesheet" href="wayfin.css"><script src="wayfin.js" defer></script>';
+$wd = '<div class="wayfin" data-wayfin=\'{"ping":false,"pingSound":false,"remember":false,"resume":false,"smooth":false,"fish":false,"keys":true,"minItems":2,"mobile":"topbar"}\'></div>';
+file_put_contents("$out/wayfin.html", page($wd . $wb, $own . $js . $wf, 'Wayfin'));
 echo "wrote $out\n";

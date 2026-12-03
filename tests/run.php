@@ -164,7 +164,26 @@ t_true(strpos(html('{accordion:class="x\" onmouseover=\"y"}{panel A}z{/accordion
 t_true(strpos(html('{accordion}{panel A|id="x y"}z{/accordion}'), '[BAD_ID') !== false, 'bad panel id noted');
 t_true(strpos(html('{accordion:h=9}{panel A}z{/accordion}'), '<h3 class="pf-head">') !== false, 'bad heading level falls back');
 t_true(strpos(html('{accordion:density=huge}{panel A}z{/accordion}'), '[BAD_VALUE:density,huge]') !== false, 'bad density noted');
-t_true(strpos(html('{accordion:wayfin=off}{panel A}z{/accordion}'), '[NOT_YET:wayfin]') !== false, 'later options noted');
+t_true(strpos(html('{accordion:order=title}{panel A}z{/accordion}'), '[NOT_YET:order]') !== false, 'later options noted');
+// Stage 6: Wayfin
+$w = html('{accordion a1:wayfin=off}{panel A}z{/accordion}');
+t_true(strpos($w, 'data-wayfin-ignore') !== false && strpos($w, 'data-wayfin-heed') === false, 'wayfin=off keeps an accordion out of the menu');
+$w = html('{accordion a2:wayfin=group,label="Shipping"}{panel A}z{/accordion}');
+t_true(strpos($w, 'data-wayfin-separator="Shipping"') !== false, 'wayfin=group sets the separator from label=');
+$w = html('{accordion my-faq:wayfin=group}{panel A}z{/accordion}');
+t_true(strpos($w, 'data-wayfin-separator="My faq"') !== false, 'group label falls back to the block name');
+$w = html('{accordion a3}{panel A}z{/accordion}');
+t_true(strpos($w, 'data-wayfin') === false, 'an accordion lists its titles by default (no attributes)');
+$w = html('{tabs t1:label="Specs"}{tab A}z{tab B}y{/tabs}');
+t_true(strpos($w, 'data-wayfin-heed="Specs" data-wayfin-ignore') !== false, 'a tab set is one menu item');
+$w = html('{tabs t2:wayfin=tabs}{tab A}z{tab B}y{/tabs}');
+t_true(substr_count($w, 'data-wayfin-heed="') === 2 && strpos($w, 'data-wayfin-heed="A"') !== false, 'wayfin=tabs gives each tab its own item');
+$w = html('{tabs t3:wayfin=off}{tab A}z{/tabs}');
+t_true(strpos($w, 'data-wayfin-ignore') !== false && strpos($w, 'data-wayfin-heed') === false, 'wayfin=off on tabs');
+$w = html('{accordion a4:wayfin=tabs}{panel A}z{/accordion}');
+t_true(strpos($w, '[NOT_FOR_TYPE:wayfin=tabs') !== false, 'wayfin=tabs on an accordion is noted');
+$w = html('{accordion a5:wayfin=bogus}{panel A}z{/accordion}');
+t_true(strpos($w, '[BAD_VALUE:wayfin') !== false, 'bad wayfin value noted');
 
 // --- Stage 5: search
 $e = fn (string $in, array $d = []) => html($in, $d);
@@ -258,7 +277,7 @@ $o = html('{tabs specs}{tab Overview}a{tab Details|id=det}b{/tabs}');
 t_true(strpos($o, 'class="pf pf-tabs pf-look-boxed pf-depth-1') !== false && strpos($o, 'data-pf="tabs"') !== false, 'tabs make a widget');
 t_true(strpos($o, '<div class="pf-nav" role="tablist" aria-orientation="horizontal">') !== false, 'tablist is horizontal by default');
 t_true(strpos($o, 'role="tab" class="pf-tab pf-active" id="specs-overview-btn" aria-selected="true" aria-controls="specs-overview" tabindex="0"') !== false, 'first tab is active and in the tab order');
-t_true(strpos($o, 'class="pf-tab" id="det-btn" aria-selected="false" aria-controls="det" tabindex="-1"') !== false, 'other tabs are out of the tab order, own id honored');
+t_true(strpos($o, 'class="pf-tab" id="det-btn" aria-selected="false" aria-controls="det" tabindex="0"') !== false, 'every tab is in the tab order, own id honored');
 t_true(strpos($o, 'id="specs-overview" role="tabpanel" aria-labelledby="specs-overview-btn">') !== false, 'active pane is visible and labelled by its tab');
 t_true(strpos($o, 'id="det" role="tabpanel" aria-labelledby="det-btn" hidden>') !== false, 'other panes are hidden');
 t_true(strpos($o, '<h3 class="pf-pane-title">Overview</h3>') !== false, 'each pane has a title for print and stacking');

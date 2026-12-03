@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.5.1</version>
+	<version>0.6.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -140,6 +140,13 @@
 				<field name="highlight_mode" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHTMODE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHTMODE_DESC" default="first" showon="highlight:1">
 					<option value="first">PLG_CONTENT_PUFFERFISH_HIGHLIGHTMODE_FIRST</option>
 					<option value="all">PLG_CONTENT_PUFFERFISH_HIGHLIGHTMODE_ALL</option>
+				</field>
+			</fieldset>
+			<fieldset name="wayfin" label="PLG_CONTENT_PUFFERFISH_FIELDSET_WAYFIN">
+				<field name="wayfin" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_WAYFIN_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_WAYFIN_DESC" default="on">
+					<option value="on">PLG_CONTENT_PUFFERFISH_WAYFIN_ON</option>
+					<option value="group">PLG_CONTENT_PUFFERFISH_WAYFIN_GROUP</option>
+					<option value="off">PLG_CONTENT_PUFFERFISH_WAYFIN_OFF</option>
 				</field>
 			</fieldset>
 			<fieldset name="advanced">

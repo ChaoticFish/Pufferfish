@@ -11,7 +11,7 @@ Within 30 days…
 {/accordion}
 ```
 
-- **Version:** 0.5.1 (test build, not published)
+- **Version:** 0.6.0 (test build, not published)
 - **Requires:** Joomla 5 and 6, PHP 8.2+
 - **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish` and the editor button `plg_editors-xtd_pufferfish`
 - **Dependencies:** none. No Bootstrap, no jQuery, no CDN: the markup, styles and script are Pufferfish's own, so it works the same with or without Bootstrap on your template.
@@ -22,7 +22,7 @@ Within 30 days…
 
 ## Install
 
-1. Install `pkg_pufferfish-0.5.1.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
+1. Install `pkg_pufferfish-0.6.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
 2. Put a tag in an article. For Custom HTML modules, set **Advanced → Prepare Content = Yes**.
 3. Settings: **System → Plugins → Content - Pufferfish**.
 
@@ -226,6 +226,13 @@ Not yet (accepted now, ignored with a note, arriving in later versions): Wayfin 
 
 ## Changelog
 
+### 0.6.0 (test build)
+
+- Wayfin: a click on a panel in the Wayfin menu opens it (then settles the scroll). Stepping with the `[` `]` keys doesn't open anything.
+- `wayfin=on|group|off|tabs` per tag, and a site default under a new Wayfin tab. `on` lists accordion panel titles, `group` puts them under one separator (`label=`, else the block name), `off` keeps the block out of the menu. A tab set is one menu item for the whole set; `wayfin=tabs` makes one item per tab (all tabs sit at one height, so Wayfin's scroll tracking is rough there).
+- Opening or closing a panel tells Wayfin (a `toggle` event) so its reading-time count follows.
+- Tabs: the Tab key now steps through every tab button (the arrow keys still move and select).
+
 ### 0.5.1 (test build)
 
 - A link to a panel's header (for example the `#id` Wayfin puts on headings and its copy button copies) or to any anchor inside a closed panel now opens that panel.
@@ -258,7 +265,7 @@ Not yet (accepted now, ignored with a note, arriving in later versions): Wayfin 
 
 ### 0.2.0 (test build)
 
-- Tabs: `{tabs}` and `{tab}`, with a roving-focus tab strip, `pos=`, `align=`, `manual`, and four phone modes (accordion, scroll, menu, stack) switched at `bp=`.
+- Tabs: `{tabs}` and `{tab}`, where Tab steps through every tab and the arrow keys move too, `pos=`, `align=`, `manual`, and four phone modes (accordion, scroll, menu, stack) switched at `bp=`.
 - New looks, for both accordions and tabs: Cards, Pills, Chaos, Dark and Bare.
 - Admin settings for the default tabs look, phone mode, breakpoint and alignment.
 - Documented CSS variables; the open header tint is now worked out per header.

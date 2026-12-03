@@ -80,7 +80,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hasAttrib
 
     // ---- tabs ----
     const act = (p2) => p2.evaluate(() => document.activeElement.id);
-    ok(await sel(p, 'specs-notes-btn') === 'true' && await sel(p, 'specs-overview-btn') === 'false' && await p.getAttribute('#specs-overview-btn', 'tabindex') === '-1', tag + 'tabs: the open tab starts active, others leave the tab order');
+    ok(await sel(p, 'specs-notes-btn') === 'true' && await sel(p, 'specs-overview-btn') === 'false' && await p.getAttribute('#specs-overview-btn', 'tabindex') === '0', tag + 'tabs: the open tab starts active, every tab stays in the tab order');
     ok(await hidden(p, 'specs-overview') === true && await hidden(p, 'specs-notes') === false, tag + 'tabs: only the active pane shows');
     ok(await p.getAttribute('#specs-notes', 'tabindex') === '0' && await p.getAttribute('#det', 'tabindex') === null && await p.getAttribute('#specs-overview', 'tabindex') === null, tag + 'tabs: a pane with nothing focusable gets a tab stop, one with a link or button does not');
     const tabEv = await p.evaluate(() => new Promise((res) => { document.addEventListener('pufferfish:tab', (e) => res(e.detail), { once: true }); document.getElementById('specs-overview-btn').click(); }));
@@ -98,7 +98,12 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hasAttrib
     await p.keyboard.press('Home');
     ok(await act(p) === 'specs-overview-btn' && await sel(p, 'specs-overview-btn') === 'true', tag + 'tabs: Home goes to the first tab');
     await p.keyboard.press('Tab');
-    ok(await p.evaluate(() => document.activeElement.tagName) === 'A', tag + 'tabs: Tab goes from the tab into its pane content');
+    ok(await act(p) !== 'specs-overview-btn' && /-btn$/.test(await act(p)) && await sel(p, 'specs-overview-btn') === 'true', tag + 'tabs: Tab steps to the next tab without selecting it');
+    const nTabs = await p.evaluate(() => document.querySelectorAll('#specs > .pf-nav > .pf-tab').length);
+    for (let i = 0; i < nTabs - 2; i++) await p.keyboard.press('Tab');
+    ok(await act(p) === 'specs-notes-btn' && await sel(p, 'specs-overview-btn') === 'true', tag + 'tabs: Tab reaches every tab in turn');
+    await p.keyboard.press('Tab');
+    ok(await p.evaluate(() => document.activeElement.tagName) === 'A', tag + 'tabs: Tab goes from the last tab into the selected pane content');
     await p.focus('#specs-overview-btn');
     await p.keyboard.press('End');
     await p.keyboard.press('Tab');

@@ -1,4 +1,4 @@
-/*! Pufferfish 0.5.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.6.0 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -8,6 +8,13 @@
 
   const emit = (root, name, detail) => {
     root.dispatchEvent(new CustomEvent(`pufferfish:${name}`, { bubbles: true, detail }));
+    // Wayfin recounts reading time on a toggle event (a real <details> sends one). Ours are not <details>, so send one when the change has settled.
+    if (window.Wayfin && detail && detail.source !== 'init') {
+      setTimeout(() => {
+        const p = document.getElementById(detail.id);
+        if (p) p.dispatchEvent(new Event('toggle', { bubbles: true }));
+      }, 260);
+    }
   };
 
   const root_has = (el, a) => el.hasAttribute(a);
@@ -455,7 +462,7 @@
       this.items.forEach((o) => {
         const on = o === x;
         o.btn.setAttribute('aria-selected', on ? 'true' : 'false');
-        o.btn.tabIndex = on ? 0 : -1;
+        o.btn.tabIndex = 0;
         o.btn.classList.toggle('pf-active', on);
         o.panel.classList.toggle('pf-active', on);
         if (this.mode !== 'stack') hide(o.panel, !on, this.find);
@@ -636,7 +643,7 @@
         x.btn.classList.toggle('pf-active', on);
         x.btn.setAttribute('role', 'tab');
         x.btn.setAttribute('aria-selected', on ? 'true' : 'false');
-        x.btn.tabIndex = on ? 0 : -1;
+        x.btn.tabIndex = 0;
         this.nav.append(x.btn);
         x.panel.classList.remove('pf-body');
         x.panel.classList.toggle('pf-active', on);
@@ -668,8 +675,10 @@
     // The id can be a panel's own, or a header (Wayfin gives headers ids), or anything inside a panel.
     let panel = el && el.matches('.pf-body,.pf-pane') ? el : null;
     if (el && !panel) {
-      const head = el.closest('.pf-head');
-      panel = (head && head.parentElement && head.parentElement.querySelector(':scope > .pf-body')) || el.closest('.pf-body,.pf-pane');
+      const tab = el.closest('[role="tab"]');
+      if (tab && tab.getAttribute('aria-controls')) panel = document.getElementById(tab.getAttribute('aria-controls'));
+      const head = !panel && el.closest('.pf-head');
+      if (!panel) panel = (head && head.parentElement && head.parentElement.querySelector(':scope > .pf-body')) || el.closest('.pf-body,.pf-pane');
     }
     const root = panel && panel.closest('.pf[data-pf]');
     const w = root && registry.get(root);
@@ -776,13 +785,30 @@
     if (hit) scrollTo(hit, 'center');
   };
 
-  window.Pufferfish = { version: '0.5.1', init, open, close, toggle };
+  /**
+   * A click in the Wayfin menu (or its separators, or resuming where the visitor left off) lands on a panel: open it, then settle the
+   * scroll once it has grown. Stepping with the keys ([ and ]) doesn't open anything, so it can't pop open every panel on the way.
+   */
+  const jumped = (e) => {
+    const d = e.detail || {};
+    if (!d.id || (d.via !== 'menu' && d.via !== 'separator' && d.via !== 'resume')) return;
+    const hit = find(d.id);
+    if (!hit) return;
+    const was = hit.w.isOpen(hit.x);
+    open(d.id, 'wayfin');
+    const el = document.getElementById(d.id);
+    if (!el || was) return;
+    setTimeout(() => el.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' }), reduce.matches ? 0 : 260);
+  };
+
+  window.Pufferfish = { version: '0.6.0', init, open, close, toggle };
 
   const boot = () => {
     init();
     prune();
     land();
     window.addEventListener('hashchange', arrive);
+    document.addEventListener('wayfin:jump', jumped);
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

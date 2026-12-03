@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.5.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.6.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -95,6 +95,11 @@ const EN = {
   ANIM_SLIDE: 'Slide',
   ANIM_FADE: 'Fade',
   ANIM_SNAP: 'Snap (instant)',
+  WAYFIN: 'In the Wayfin menu',
+  W_ON: 'List the titles',
+  W_GROUP: 'List under a group label',
+  W_OFF: 'Keep out of the menu',
+  W_TABS: 'One item per tab (tab sets)',
   REMEMBER: 'Remember what the visitor opened',
   HASH: 'Update the address when opened',
   SEARCH: 'Search opens closed sections',
@@ -155,7 +160,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 export const defaultOpts = () => ({
   mode: '', open: '', h: '', density: '', round: '', icon: '', accent: '', class: '',
   pos: '', align: '', manual: false, phone: '', bp: '', label: '', anim: '', printOff: false,
-  remember: '', hash: '', numbered: '', search: '', controls: '', copylink: '',
+  remember: '', hash: '', numbered: '', search: '', controls: '', copylink: '', wayfin: '',
 });
 
 export const defaultState = (type = 'accordion') => ({
@@ -196,6 +201,7 @@ export function buildTag(state) {
 
   const anims = tabs ? ['fade', 'snap'] : ['slide', 'fade', 'snap'];
   if (anims.includes(o.anim)) opts.push(`anim=${o.anim}`);
+  if ((tabs ? ['on', 'group', 'off', 'tabs'] : ['on', 'group', 'off']).includes(o.wayfin)) opts.push(`wayfin=${o.wayfin}`);
   const flag = (key, on) => {
     if (!on) return;
     if (o[key] === 'on') opts.push(key);
@@ -446,6 +452,7 @@ function openDialog() {
     const labelIn = text();
     const flagSel = () => select([['', siteLabel('')], ['on', t('FLAG_ON')], ['off', t('FLAG_OFF')]]);
     const animSel = select([['', siteLabel('')], ['slide', t('ANIM_SLIDE')], ['fade', t('ANIM_FADE')], ['snap', t('ANIM_SNAP')]]);
+    const wayfinSel = select([['', siteLabel('')], ['on', t('W_ON')], ['group', t('W_GROUP')], ['off', t('W_OFF')], ['tabs', t('W_TABS')]]);
     const rememberSel = flagSel();
     const hashSel = flagSel();
     const numberedSel = flagSel();
@@ -480,6 +487,7 @@ function openDialog() {
       optField('remember', t('REMEMBER'), rememberSel),
       optField('hash', t('HASH'), hashSel),
       optField('search', t('SEARCH'), searchSel),
+      optField('wayfin', t('WAYFIN'), wayfinSel),
       optField('controls', t('CONTROLS'), controlsSel, { forType: 'accordion', hint: t('CONTROLS_HINT') }),
       optField('copylink', t('COPYLINK'), copylinkSel, { forType: 'accordion' }),
       optField('printOff', t('PRINT_OFF'), printCb, { bool: true, wide: true })));
@@ -499,6 +507,11 @@ function openDialog() {
       set(phoneSel, D.phone);
       const flagLabel = (v) => (v === 'on' ? t('FLAG_ON') : t('FLAG_OFF'));
       set(animSel, tabsMode() ? D.tabsAnim : D.anim);
+      set(wayfinSel, D.wayfin ? t({ on: 'W_ON', group: 'W_GROUP', off: 'W_OFF' }[D.wayfin] || 'W_ON') : '');
+      const tabsOpt = wayfinSel.querySelector('option[value="tabs"]');
+      tabsOpt.hidden = !tabsMode();
+      tabsOpt.disabled = !tabsMode();
+      if (!tabsMode() && state.opts.wayfin === 'tabs') { state.opts.wayfin = ''; wayfinSel.value = ''; }
       [['remember', rememberSel], ['hash', hashSel], ['numbered', numberedSel], ['search', searchSel], ['controls', controlsSel], ['copylink', copylinkSel]]
         .forEach(([k, sel]) => set(sel, D[k] ? flagLabel(D[k]) : ''));
       // Tabs have no slide.
@@ -578,8 +591,8 @@ function openDialog() {
       });
       const styleKeys = ['density', 'round', 'icon', 'accent', 'class'];
       const behKeys = tabsMode()
-        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'printOff']
-        : ['mode', 'open', 'h', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'controls', 'copylink', 'printOff'];
+        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'wayfin', 'printOff']
+        : ['mode', 'open', 'h', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'wayfin', 'controls', 'copylink', 'printOff'];
       const n = (keys) => keys.filter((k) => state.opts[k]).length;
       const setCount = (sec, v) => { sec.count.hidden = !v; sec.count.textContent = v ? String(v) : ''; };
       setCount(style, n(styleKeys));
