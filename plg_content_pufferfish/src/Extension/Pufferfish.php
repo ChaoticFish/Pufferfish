@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.10.0
+ * @version     0.11.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -12,12 +12,17 @@ namespace ChaoticFishDesign\Plugin\Content\Pufferfish\Extension;
 
 \defined('_JEXEC') or die;
 
+use ChaoticFishDesign\Plugin\Content\Pufferfish\Check\Checker;
+use ChaoticFishDesign\Plugin\Content\Pufferfish\Check\JoomlaRowSource;
+use ChaoticFishDesign\Plugin\Content\Pufferfish\Check\Scanner;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Parser\TagParser;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Render\Renderer;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Source\JoomlaSource;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text as T;
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
+use Joomla\CMS\Event\Plugin\AjaxEvent;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Session\Session;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseAwareInterface;
@@ -55,6 +60,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
     {
         return [
             'onContentPrepare' => 'onContentPrepare',
+            'onAjaxPufferfish' => 'onAjaxPufferfish',
         ];
     }
 
@@ -160,53 +166,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
     private function renderer(): Renderer
     {
         if ($this->renderer === null) {
-            $p = $this->params;
-
-            $this->renderer = new Renderer([
-                'look'    => (string) $p->get('look', 'boxed'),
-                'tabs_look' => (string) $p->get('tabs_look', 'boxed'),
-                'phone'   => (string) $p->get('phone', 'accordion'),
-                'bp'      => (int) $p->get('bp', 768),
-                'align'   => (string) $p->get('align', 'start'),
-                'menu_label' => Text::_('PLG_CONTENT_PUFFERFISH_MENU_LABEL'),
-                'density' => (string) $p->get('density', 'cozy'),
-                'round'   => (string) $p->get('round', 'md'),
-                'heading' => (int) $p->get('heading', 3),
-                'mode'    => (string) $p->get('mode', 'single'),
-                'anim'    => $this->effectParam((string) $p->get('anim', 'slide'), 'slide'),
-                'tabs_anim' => $this->effectParam((string) $p->get('tabs_anim', 'snap'), 'snap'),
-                'icon'    => (string) $p->get('icon', 'chevron'),
-                'iconpos' => $p->get('iconpos', 'end') === 'start' ? 'start' : 'end',
-                'rotate'  => (bool) $p->get('rotate', 1),
-                'fa_closed'  => (string) $p->get('fa_closed', ''),
-                'fa_open'    => (string) $p->get('fa_open', ''),
-                'img_closed' => (string) $p->get('img_closed', ''),
-                'img_open'   => (string) $p->get('img_open', ''),
-                'media_base' => Uri::root(true) . '/',
-                'source_fields' => (string) $p->get('source_fields', ''),
-                'remember'      => (bool) $p->get('remember', 0),
-                'remember_days' => (int) $p->get('remember_days', 30),
-                'controls'      => (bool) $p->get('controls', 0),
-                'hash'          => (bool) $p->get('hash', 0),
-                'copylink'      => (bool) $p->get('copylink', 0),
-                'numbered'      => (bool) $p->get('numbered', 0),
-                'find'           => (bool) $p->get('find', 1),
-                'highlight'      => (bool) $p->get('highlight', 1),
-                'highlight_mode' => $p->get('highlight_mode', 'first') === 'all' ? 'all' : 'first',
-                'expand'         => (bool) $p->get('expand', 0),
-                'controls_open'  => $this->labelParam('controls_open', 'PLG_CONTENT_PUFFERFISH_CONTROLS_OPEN'),
-                'controls_close' => $this->labelParam('controls_close', 'PLG_CONTENT_PUFFERFISH_CONTROLS_CLOSE'),
-                'said_open'      => Text::_('PLG_CONTENT_PUFFERFISH_SAID_OPEN'),
-                'said_closed'    => Text::_('PLG_CONTENT_PUFFERFISH_SAID_CLOSED'),
-                'link_label'     => Text::_('PLG_CONTENT_PUFFERFISH_LINK_LABEL'),
-                'link_copied'    => Text::_('PLG_CONTENT_PUFFERFISH_LINK_COPIED'),
-                'wayfin'         => \in_array($p->get('wayfin', 'on'), ['on', 'group', 'off'], true) ? (string) $p->get('wayfin', 'on') : 'on',
-                'wayfin_label'   => Text::_('PLG_CONTENT_PUFFERFISH_WAYFIN_LABEL'),
-                'style_mode'     => (string) $p->get('style_mode', 'attr') === 'sheet' ? 'sheet' : 'attr',
-                'pause_media'    => (bool) $p->get('pause_media', 1),
-                'tip_look'       => (string) $p->get('tip_look', 'boxed'),
-                'tip_pos'        => (string) $p->get('tip_pos', 'top'),
-            ], function (string $code, array $args): string {
+            $this->renderer = new Renderer($this->settings(), function (string $code, array $args): string {
                 return $this->noteHtml($code, $args);
             });
         }
@@ -356,6 +316,14 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
             return '';
         }
 
+        $text = $this->noteText($code, $args);
+
+        return $text === '' ? '' : '<span class="pf-note">Pufferfish: ' . T::esc($text) . '</span>';
+    }
+
+    /** A note as a plain sentence; '' when the code has no string. */
+    private function noteText(string $code, array $args): string
+    {
         $key = 'PLG_CONTENT_PUFFERFISH_NOTE_' . $code;
         $msg = Text::_($key);
 
@@ -365,7 +333,90 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
         $args = array_map(static fn ($a): string => mb_substr((string) $a, 0, 80), $args);
 
-        return '<span class="pf-note">Pufferfish: ' . T::esc(vsprintf($msg, array_pad($args, 2, ''))) . '</span>';
+        return vsprintf($msg, array_pad($args, 2, ''));
+    }
+
+    /**
+     * The tag checker's endpoint: index.php?option=com_ajax&plugin=pufferfish&group=content&format=json
+     *   &phase=article&after=0&PUFFERFISH_TOKEN=1   (the token is Joomla's form token, sent as its name=1)
+     * Administrator only, and only for people allowed to manage plugins. Reads, never writes.
+     */
+    public function onAjaxPufferfish(AjaxEvent $event): void
+    {
+        $app  = $this->getApplication();
+        $user = $app->getIdentity();
+
+        if (!$app->isClient('administrator') || !$user || !$user->authorise('core.manage', 'com_plugins')) {
+            throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
+        if (!Session::checkToken('get')) {
+            throw new \RuntimeException(Text::_('JINVALID_TOKEN_NOTICE'), 403);
+        }
+
+        $input = $app->getInput();
+
+        $scanner = new Scanner(
+            new JoomlaRowSource($this->getDatabase()),
+            new Checker($this->settings()),
+            fn (string $code, array $args): string => $this->noteText($code, $args),
+            50
+        );
+
+        $event->setResult($scanner->step($input->getString('phase', ''), $input->getInt('after', 0)));
+    }
+
+    /** The site's settings as the renderer's defaults. */
+    private function settings(): array
+    {
+        $p = $this->params;
+
+        return [
+                'look'    => (string) $p->get('look', 'boxed'),
+                'tabs_look' => (string) $p->get('tabs_look', 'boxed'),
+                'phone'   => (string) $p->get('phone', 'accordion'),
+                'bp'      => (int) $p->get('bp', 768),
+                'align'   => (string) $p->get('align', 'start'),
+                'menu_label' => Text::_('PLG_CONTENT_PUFFERFISH_MENU_LABEL'),
+                'density' => (string) $p->get('density', 'cozy'),
+                'round'   => (string) $p->get('round', 'md'),
+                'heading' => (int) $p->get('heading', 3),
+                'mode'    => (string) $p->get('mode', 'single'),
+                'anim'    => $this->effectParam((string) $p->get('anim', 'slide'), 'slide'),
+                'tabs_anim' => $this->effectParam((string) $p->get('tabs_anim', 'snap'), 'snap'),
+                'icon'    => (string) $p->get('icon', 'chevron'),
+                'iconpos' => $p->get('iconpos', 'end') === 'start' ? 'start' : 'end',
+                'rotate'  => (bool) $p->get('rotate', 1),
+                'fa_closed'  => (string) $p->get('fa_closed', ''),
+                'fa_open'    => (string) $p->get('fa_open', ''),
+                'img_closed' => (string) $p->get('img_closed', ''),
+                'img_open'   => (string) $p->get('img_open', ''),
+                'media_base' => Uri::root(true) . '/',
+                'source_fields' => (string) $p->get('source_fields', ''),
+                'remember'      => (bool) $p->get('remember', 0),
+                'remember_days' => (int) $p->get('remember_days', 30),
+                'controls'      => (bool) $p->get('controls', 0),
+                'hash'          => (bool) $p->get('hash', 0),
+                'copylink'      => (bool) $p->get('copylink', 0),
+                'numbered'      => (bool) $p->get('numbered', 0),
+                'find'           => (bool) $p->get('find', 1),
+                'highlight'      => (bool) $p->get('highlight', 1),
+                'highlight_mode' => $p->get('highlight_mode', 'first') === 'all' ? 'all' : 'first',
+                'expand'         => (bool) $p->get('expand', 0),
+                'controls_open'  => $this->labelParam('controls_open', 'PLG_CONTENT_PUFFERFISH_CONTROLS_OPEN'),
+                'controls_close' => $this->labelParam('controls_close', 'PLG_CONTENT_PUFFERFISH_CONTROLS_CLOSE'),
+                'said_open'      => Text::_('PLG_CONTENT_PUFFERFISH_SAID_OPEN'),
+                'said_closed'    => Text::_('PLG_CONTENT_PUFFERFISH_SAID_CLOSED'),
+                'link_label'     => Text::_('PLG_CONTENT_PUFFERFISH_LINK_LABEL'),
+                'link_copied'    => Text::_('PLG_CONTENT_PUFFERFISH_LINK_COPIED'),
+                'wayfin'         => \in_array($p->get('wayfin', 'on'), ['on', 'group', 'off'], true) ? (string) $p->get('wayfin', 'on') : 'on',
+                'wayfin_label'   => Text::_('PLG_CONTENT_PUFFERFISH_WAYFIN_LABEL'),
+                'style_mode'     => (string) $p->get('style_mode', 'attr') === 'sheet' ? 'sheet' : 'attr',
+                'pause_media'    => (bool) $p->get('pause_media', 1),
+            'faq_markup'     => (bool) $p->get('faq_markup', 0),
+                'tip_look'       => (string) $p->get('tip_look', 'boxed'),
+                'tip_pos'        => (string) $p->get('tip_pos', 'top')
+        ];
     }
 
     private function isEditor(): bool

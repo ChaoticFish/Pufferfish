@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.10.0</version>
+	<version>0.11.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -24,7 +24,7 @@
 		<language tag="en-GB">en-GB/plg_content_pufferfish.sys.ini</language>
 	</languages>
 	<config>
-		<fields name="params">
+		<fields name="params" addfieldprefix="ChaoticFishDesign\Plugin\Content\Pufferfish\Field">
 			<fieldset name="basic" label="PLG_CONTENT_PUFFERFISH_FIELDSET_GENERAL">
 				<field name="accent" type="text" label="PLG_CONTENT_PUFFERFISH_FIELD_ACCENT_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_ACCENT_DESC" default="" hint="teal, orange, #05b5c3" filter="string"/>
 				<field name="density" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_DENSITY_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_DENSITY_DESC" default="cozy">
@@ -205,6 +205,9 @@
 				<field name="source_fields" type="text" label="PLG_CONTENT_PUFFERFISH_FIELD_SRCFIELDS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_SRCFIELDS_DESC" default="" hint="image+intro+link" filter="string"/>
 				<field name="excerpt_limit" type="number" label="PLG_CONTENT_PUFFERFISH_FIELD_EXCERPT_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_EXCERPT_DESC" default="40" min="0" max="500" filter="integer"/>
 			</fieldset>
+			<fieldset name="check" label="PLG_CONTENT_PUFFERFISH_FIELDSET_CHECK">
+				<field name="checker" type="checker"/>
+			</fieldset>
 			<fieldset name="advanced">
 				<field name="editor_notes" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_NOTES_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_NOTES_DESC" default="1" layout="joomla.form.field.radio.switcher">
 					<option value="0">JNO</option>
@@ -214,6 +217,10 @@
 				<field name="style_mode" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_STYLEMODE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_STYLEMODE_DESC" default="attr">
 					<option value="attr">PLG_CONTENT_PUFFERFISH_STYLEMODE_ATTR</option>
 					<option value="sheet">PLG_CONTENT_PUFFERFISH_STYLEMODE_SHEET</option>
+				</field>
+				<field name="faq_markup" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FAQ_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FAQ_DESC" default="0" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
 				</field>
 				<field name="custom_css" type="textarea" label="PLG_CONTENT_PUFFERFISH_FIELD_CSS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_CSS_DESC" default="" rows="8" filter="raw"/>
 			</fieldset>

@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.10.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.11.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.

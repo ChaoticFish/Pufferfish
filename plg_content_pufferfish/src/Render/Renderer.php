@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.10.0
+ * @version     0.11.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -30,6 +30,7 @@ use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text;
 final class Renderer
 {
     use TipsTrait;
+    use FaqTrait;
 
     /** Looks that exist in this version. */
     public const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
@@ -57,7 +58,7 @@ final class Renderer
     ];
 
     /** Options only an accordion uses. */
-    private const ONLY_ACCORDION = ['multi', 'single', 'controls', 'nocontrols', 'copylink', 'nocopylink'];
+    private const ONLY_ACCORDION = ['multi', 'single', 'controls', 'nocontrols', 'copylink', 'nocopylink', 'schema'];
 
     /** Options only tabs use. */
     private const ONLY_TABS = ['pos', 'align', 'manual', 'phone', 'bp'];
@@ -152,6 +153,7 @@ final class Renderer
             'media_base'    => '/',
             'style_mode'    => 'attr',
             'pause_media'   => true,
+            'faq_markup'    => false,
             'source_fields' => '',
             'print_open'    => true,
             'remember'      => false,
@@ -1001,13 +1003,14 @@ final class Renderer
         $html .= $this->parts($c->pre, 'html', $look);
         $html .= $controlsOn ? $this->controls() : '';
 
+        $faqNotes  = '';
         $useRegion = \count($c->items) <= 6;
 
         foreach ($c->items as $i => $item) {
             $html .= $this->item($item, $ids[$i], $level, isset($open[$i]), $useRegion, $look, $bits['icon']);
         }
 
-        return $html . '</div>';
+        return $html . '</div>' . $this->faq($c, $look, $faqNotes) . $faqNotes;
     }
 
     private function item(Item $item, string $id, int $level, bool $isOpen, bool $region, string $look, string $icon): string
