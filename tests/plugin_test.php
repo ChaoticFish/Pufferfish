@@ -2,6 +2,13 @@
 // Runs the real plugin class against small stand-ins for Joomla's classes. Run: php tests/plugin_test.php
 namespace Joomla\CMS\Event\Content { class ContentPrepareEvent { public function __construct(public string $context, public object $item) {} public function getContext(): string { return $this->context; } public function getItem(): object { return $this->item; } } }
 namespace Joomla\Event { interface SubscriberInterface { public static function getSubscribedEvents(): array; } }
+namespace Joomla\Registry { class Registry { public function __construct(public array $v = []) {} public function get(string $k, $d = null) { return $this->v[$k] ?? $d; } } }
+namespace Joomla\Database {
+    interface DatabaseInterface {}
+    interface DatabaseAwareInterface {}
+    trait DatabaseAwareTrait { private $db = null; public function setDatabase($d) { $this->db = $d; } public function getDatabase() { return $this->db; } }
+}
+namespace Joomla\CMS\Application { interface CMSApplicationInterface {} }
 namespace Joomla\CMS\Language {
     class Text {
         public static array $strings = [];
@@ -10,7 +17,7 @@ namespace Joomla\CMS\Language {
     }
 }
 namespace Joomla\CMS\Plugin {
-    class Params { public function __construct(public array $v = []) {} public function get(string $k, $d = null) { return $this->v[$k] ?? $d; } }
+    class Params extends \Joomla\Registry\Registry {}
     class CMSPlugin {
         public $params; protected $app; protected $autoloadLanguage = false;
         public function __construct(array $config = []) { $this->params = new Params($config['params'] ?? []); }
@@ -38,7 +45,7 @@ namespace {
         public function addCustomTag(string $t) { $this->tags[] = $t; return $this; }
     }
     class FakeUser { public function __construct(public bool $edit) {} public function authorise($a, $b) { return $this->edit; } }
-    class FakeApp {
+    class FakeApp implements \Joomla\CMS\Application\CMSApplicationInterface {
         public function __construct(public FakeDoc $doc, public bool $site = true, public bool $edit = false) {}
         public function isClient(string $c) { return $c === 'site' ? $this->site : !$this->site; }
         public function getDocument() { return $this->doc; }
@@ -142,6 +149,14 @@ namespace {
     $a = run_p($p, 'com_content.article', $tag);
     $b = run_p($p, 'com_content.article', $tag);
     t_true(strpos($a, 'id="faq"') !== false && strpos($b, 'id="faq-2"') !== false, 'ids differ between two articles on one page');
+
+    // articles as a source: the plugin builds the Joomla source and still renders around problems
+    [$p] = plugin(['editor_notes' => 1], 'html', true, true);
+    $p->setDatabase(new class () implements \Joomla\Database\DatabaseInterface {});
+    $out = run_p($p, 'com_content.article', '{accordion a}{panel Keep}x{panel|from=bad ref}{/accordion}');
+    t_true(strpos($out, 'Keep') !== false && strpos($out, 'an article reference') !== false, 'a bad from= is noted and the rest renders');
+    [$p] = plugin(['editor_notes' => 1], 'json', true, true);
+    t_eq(run_p($p, 'com_content.article', '{accordion a:from=12}'), '', 'feeds and the index skip pulled articles');
 
     t_done();
 }

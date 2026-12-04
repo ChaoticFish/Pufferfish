@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.6.0
+ * @version     0.7.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -48,7 +48,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         'MODE_SINGLE', 'MODE_MULTI', 'OPEN', 'OPEN_AS_SET', 'OPEN_NONE', 'OPEN_ALL', 'HEADING', 'POS', 'POS_TOP',
         'POS_START', 'POS_END', 'ALIGN', 'ALIGN_START', 'ALIGN_CENTER', 'ALIGN_END', 'ALIGN_FILL', 'MANUAL',
         'MANUAL_HINT', 'PHONE', 'PHONE_ACCORDION', 'PHONE_SCROLL', 'PHONE_MENU', 'PHONE_STACK', 'BP', 'BP_HINT',
-        'LABEL', 'LABEL_HINT', 'ANIM', 'ANIM_SLIDE', 'ANIM_FADE', 'ANIM_SNAP', 'WAYFIN', 'W_ON', 'W_GROUP', 'W_OFF', 'W_TABS', 'REMEMBER', 'HASH', 'SEARCH',
+        'LABEL', 'LABEL_HINT', 'ANIM', 'ANIM_SLIDE', 'ANIM_FADE', 'ANIM_SNAP', 'SEC_ARTICLES', 'FROM', 'FROM_HINT', 'FIELDS', 'FIELDS_HINT', 'ORDER', 'ORDER_ORDERING', 'ORDER_DATE', 'ORDER_TITLE', 'LIMIT', 'PANEL_FROM', 'PANEL_FROM_HINT', 'ERR_FROM', 'ERR_FIELDS', 'ERR_LIMIT', 'ERR_PANEL_FROM', 'WAYFIN', 'W_ON', 'W_GROUP', 'W_OFF', 'W_TABS', 'REMEMBER', 'HASH', 'SEARCH',
         'NUMBERED', 'CONTROLS', 'CONTROLS_HINT', 'COPYLINK', 'FLAG_ON', 'FLAG_OFF', 'BADGE', 'BADGE_HINT',
         'ERR_BADGE', 'PRINT_OFF', 'ERR_NAME', 'ERR_ACCENT', 'ERR_CLASS', 'ERR_LABEL', 'ERR_BP', 'ERR_TITLE_EMPTY',
         'ERR_TITLE_CHARS', 'ERR_ID', 'ERR_ID_DUP', 'PLACEHOLDER', 'YOUR_TAG', 'ADD_FIRST', 'COPY', 'COPIED',
@@ -74,7 +74,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         $wa->registerAndUseScript(
             'editor-button.pufferfish-insert',
             'media/plg_editors_xtd_pufferfish/js/insert.min.js',
-            ['version' => '0.6.0'],
+            ['version' => '0.7.0'],
             ['type' => 'module'],
             ['editors']
         );

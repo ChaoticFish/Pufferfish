@@ -11,7 +11,7 @@ Within 30 days…
 {/accordion}
 ```
 
-- **Version:** 0.6.0 (test build, not published)
+- **Version:** 0.7.0 (test build, not published)
 - **Requires:** Joomla 5 and 6, PHP 8.2+
 - **Package:** `pkg_pufferfish`, holding the content plugin `plg_content_pufferfish` and the editor button `plg_editors-xtd_pufferfish`
 - **Dependencies:** none. No Bootstrap, no jQuery, no CDN: the markup, styles and script are Pufferfish's own, so it works the same with or without Bootstrap on your template.
@@ -22,7 +22,7 @@ Within 30 days…
 
 ## Install
 
-1. Install `pkg_pufferfish-0.6.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
+1. Install `pkg_pufferfish-0.7.0.zip` from **System → Install → Extensions**. Both plugins are switched on the first time each is installed, and the content plugin sits just after Chaos Filet if that is installed. It works in either order.
 2. Put a tag in an article. For Custom HTML modules, set **Advanced → Prepare Content = Yes**.
 3. Settings: **System → Plugins → Content - Pufferfish**.
 
@@ -82,7 +82,9 @@ Values the plugin wouldn't accept (a bad name, accent, class, label or breakpoin
 | `search` / `nosearch` | search finds and opens closed panels (default on; `search=off` switches off both layers below for this block) |
 | `copylink` / `nocopylink` | a small `#` button in each accordion header that copies a link straight to that panel |
 | `print=off` | don't open every panel when printing |
-| `label=` | a name for the block, read by screen readers |
+| `label=` | a name for the block, read by screen readers, and its label in Wayfin |
+| `wayfin=` | how the block shows in a Wayfin menu: `on` (accordion panel titles; a tab set as one item), `group` (titles under one group label from `label=`), `off`, or `tabs` (one item per tab; tab sets only). See Wayfin below. |
+| `from=`, `fields=`, `order=`, `limit=` | build the whole block from articles; see Panels from articles |
 
 ### Tab options
 
@@ -131,6 +133,30 @@ The accordion mode moves the same buttons and panes, so ids and links keep worki
 
 `badge=` puts a small label beside the title. Plain text only, 24 characters at most.
 
+### Panels from articles
+
+Keep the text in an article and show it in a panel or tab. The article is read when the page is built, so editing it updates every page that uses it.
+
+```
+{panel|from=12}                          title and text from article 12
+{panel Our returns|from=returns-policy}  your title, the article's text
+{panel|from=faqs/shipping:intro+link}    category-alias/article-alias, only some fields
+{accordion faq:from="12,returns-policy,faqs/shipping",multi|boxed}
+{accordion news:from=cat:press,order=date,limit=6|cards}
+{tabs docs:from="3,4,5",fields=excerpt+link}
+```
+
+- **Reference:** an id, an alias, or `category-alias/article-alias` (aliases are only unique inside a category; if one matches several, the lowest id is used and editors see a note).
+- **Whole block:** `from=` on `{accordion}` or `{tabs}` makes the panels itself. It is one tag, with no closing tag. List references with commas (quote the list), or use `cat:ALIAS` for the published articles of one category: `order=ordering|date|title` (default `ordering`), `limit=` (default 20, most 50). Every other option works as usual.
+- **Single panel:** `from=REF` or `from=REF:fields` on a `{panel}` or `{tab}`. An empty title takes the article's title; text you write after the tag is added under the article's text.
+- **Fields** (`fields=` on a block, or after the colon on a panel, joined with `+`): `body` (intro and full text, the default), `intro`, `fulltext`, `title`, `excerpt` (the intro as plain text, cut to the word count in settings), `image` (intro image, else full-text image), `link` (a Read more link) and `field:NAME` (a custom field). Each field sits in a `div` with a class like `pf-src-intro` to style.
+- **Panel ids** come from the article alias, so a link such as `#returns-policy` stays good when the title changes. Give `id=` on a panel to choose your own.
+- **Who sees what (the hard rule):** the same checks as Chaos Filet: the article must be published and inside its publish dates, its category published, and both open to the visitor's access levels. A blocked, missing or hidden article leaves no panel for visitors; editors see a note saying why. An article never pulls itself or itself again further down.
+- **Other plugins:** off by default, the article's text is shown as it is stored. Turn on "Run other content plugins on pulled text" (Articles tab) so a Chaos Filet tag or a Pufferfish block inside that article works too (three levels deep at most).
+- **Search and feeds:** Smart Search, feeds and raw output leave pulled articles out (access can't be judged there). The article's own page is indexed as usual.
+- **Multilingual:** an alias or category/alias is looked up among articles in the visitor's language and "All".
+- Tooltips pulling from articles come with the tooltip stage (0.9).
+
 ### Search
 
 Two things help visitors find text inside closed panels. Each has its own switch under the plugin's **Search** tab, and `search=off` turns both off for one block.
@@ -143,6 +169,17 @@ Closed panels also tell Wayfin to skip them (`data-wayfin-ignore`), so headings 
 **Linking to a panel from other tools.** Any link to the page can end in `#panel-id`, or carry `?highlight=` followed by the base64 of a JSON list of words (for example `["returns"]`). Neither needs anything from the tool that makes the link.
 
 Smart Search's own index reads closed panels, because while indexing Pufferfish turns tags into plain headings and text.
+
+### Wayfin
+
+With the Wayfin module on the page, each accordion panel title is a menu item, and a click on it opens the panel and scrolls to it (stepping with the `[` and `]` keys doesn't open anything). A tab set is one item for the whole set. Choose per block with `wayfin=`, or for the whole site under the plugin's **Wayfin** tab:
+
+- `on` (default): accordion titles listed; a tab set is one item, labelled by `label=` or the block name.
+- `group`: titles listed under one separator labelled by `label=` (else the block name).
+- `off`: the block stays out of the menu (use it for a long FAQ).
+- `tabs` (tab sets): one item per tab. All tabs sit at the same height on the page, so Wayfin's "you are here" marker follows them roughly.
+
+Opening or closing a panel also tells Wayfin, so its reading-time count follows.
 
 ### Behavior
 
@@ -216,15 +253,24 @@ Pufferfish.init(someElement);      // set up blocks added to the page later
 
 ---
 
-## What 0.5 does and doesn't do
+## What 0.7 does and doesn't do
 
 Does: find-in-page and Smart Search opening of closed panels, slide, fade or snap reveals, remember state, Open all and Close all, hash and deep links (through nested tabs and panels), copy-link, numbered panels, badges, and everything in 0.3: an editor button for accordions and tabs (with Copy), accordions and tabs, eight looks (Boxed, Simple, Line, Cards, Pills, Chaos, Dark, Bare) for both, tab strips on top or at the side, four ways to handle a phone, nesting to three levels (tabs in accordions and the other way around), class and accent per block and panel, density and radius, keyboard (Tab, Enter, Space, arrows, Home, End), slide animation on accordions with reduced-motion respected, print shows every panel under its title, no-JavaScript shows every panel, Smart Search indexes panel text as plain headings and text, feeds and raw output get plain headings and text.
 
-Not yet (accepted now, ignored with a note, arriving in later versions): Wayfin (0.6), panels from articles (0.7), FontAwesome and custom icons (0.8), tooltips (0.9).
+Also: Wayfin menu items and menu clicks that open panels (0.6), and panels and tabs filled from articles (0.7).
+
+Not yet (accepted now, ignored with a note, arriving in later versions): FontAwesome and custom icons (0.8), tooltips (0.9).
 
 ---
 
 ## Changelog
+
+### 0.7.0 (test build)
+
+- Panels from articles: `{panel|from=REF:fields}`, and whole accordions or tabs from `from="12,alias,category/alias"` or `from=cat:ALIAS` with `fields=`, `order=` and `limit=`. Same visibility rules as Chaos Filet; blocked or missing articles leave no panel for visitors and a note for editors. Panel ids come from the article alias.
+- New Articles tab in settings: run other content plugins on pulled text (off), excerpt length.
+- Editor button: an Articles section (whole block) and a From an article box on each panel.
+- Pulled articles are left out of Smart Search and feeds.
 
 ### 0.6.0 (test build)
 

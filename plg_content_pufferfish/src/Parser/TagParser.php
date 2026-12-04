@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.6.0
+ * @version     0.7.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -255,9 +255,14 @@ final class TagParser
 
         $this->flush(true);
         $this->place($c);
+        $this->afterTag = true;
+
+        // A block with from= is made of articles: one tag, no panels, no closing tag.
+        if (isset($c->opts['from'])) {
+            return;
+        }
 
         $this->stack[] = ['c' => $c, 'item' => null, 'type' => $type, 'literal' => false, 'name' => $name];
-        $this->afterTag = true;
     }
 
     private function closeContainer(string $type, string $inner, string $whole): void

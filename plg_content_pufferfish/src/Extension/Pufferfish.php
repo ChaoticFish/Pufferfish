@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.6.0
+ * @version     0.7.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -14,10 +14,13 @@ namespace ChaoticFishDesign\Plugin\Content\Pufferfish\Extension;
 
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Parser\TagParser;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Render\Renderer;
+use ChaoticFishDesign\Plugin\Content\Pufferfish\Source\JoomlaSource;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text as T;
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\Database\DatabaseAwareInterface;
+use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Event\SubscriberInterface;
 
 /**
@@ -30,9 +33,13 @@ use Joomla\Event\SubscriberInterface;
  * Works in com_content views and in Custom HTML modules with Prepare Content on.
  * Needs no Bootstrap: the markup, styles and script are all ours.
  */
-final class Pufferfish extends CMSPlugin implements SubscriberInterface
+final class Pufferfish extends CMSPlugin implements SubscriberInterface, DatabaseAwareInterface
 {
+    use DatabaseAwareTrait;
+
     protected $autoloadLanguage = true;
+
+    private ?JoomlaSource $source = null;
 
     /** Contexts we process. Everything else is left alone. */
     private const ALLOWED_CONTEXT_PREFIXES = ['com_content.', 'mod_custom'];
@@ -88,7 +95,24 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         }
 
         $renderer = $this->renderer();
-        $html     = $renderer->render($parsed['parts'], $mode);
+
+        // Panels pulled from articles: tell the source which article this text belongs to, so a panel can't pull its own page.
+        $source = $mode === 'html' && stripos($item->text, 'from') !== false ? $this->source() : null;
+        $before = $source !== null ? $source->host() : 0;
+
+        $renderer->setSource($source);
+
+        if ($source !== null) {
+            $source->setHost(isset($item->id) ? (int) $item->id : 0);
+        }
+
+        try {
+            $html = $renderer->render($parsed['parts'], $mode);
+        } finally {
+            if ($source !== null) {
+                $source->setHost($before);
+            }
+        }
 
         if ($mode === 'html') {
             $notes = '';
@@ -107,6 +131,11 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         }
 
         $item->text = $html;
+    }
+
+    private function source(): JoomlaSource
+    {
+        return $this->source ??= new JoomlaSource($this->getDatabase(), $this->getApplication(), $this->params);
     }
 
     private function renderer(): Renderer

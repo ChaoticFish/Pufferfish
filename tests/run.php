@@ -164,7 +164,7 @@ t_true(strpos(html('{accordion:class="x\" onmouseover=\"y"}{panel A}z{/accordion
 t_true(strpos(html('{accordion}{panel A|id="x y"}z{/accordion}'), '[BAD_ID') !== false, 'bad panel id noted');
 t_true(strpos(html('{accordion:h=9}{panel A}z{/accordion}'), '<h3 class="pf-head">') !== false, 'bad heading level falls back');
 t_true(strpos(html('{accordion:density=huge}{panel A}z{/accordion}'), '[BAD_VALUE:density,huge]') !== false, 'bad density noted');
-t_true(strpos(html('{accordion:order=title}{panel A}z{/accordion}'), '[NOT_YET:order]') !== false, 'later options noted');
+t_true(strpos(html('{accordion:iconpos=left}{panel A}z{/accordion}'), '[NOT_YET:iconpos]') !== false, 'later options noted');
 // Stage 6: Wayfin
 $w = html('{accordion a1:wayfin=off}{panel A}z{/accordion}');
 t_true(strpos($w, 'data-wayfin-ignore') !== false && strpos($w, 'data-wayfin-heed') === false, 'wayfin=off keeps an accordion out of the menu');

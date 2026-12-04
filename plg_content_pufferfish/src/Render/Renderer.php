@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.6.0
+ * @version     0.7.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -12,6 +12,8 @@ namespace ChaoticFishDesign\Plugin\Content\Pufferfish\Render;
 
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Parser\Container;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Parser\Item;
+use ChaoticFishDesign\Plugin\Content\Pufferfish\Source\ArticleSource;
+use ChaoticFishDesign\Plugin\Content\Pufferfish\Source\Fields;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text;
 
 \defined('_JEXEC') or die;
@@ -44,6 +46,7 @@ final class Renderer
     private const COMMON = [
         'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon',
         'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered', 'search', 'nosearch', 'wayfin',
+        'from', 'fields', 'order', 'limit',
     ];
 
     /** Options only an accordion uses. */
@@ -54,7 +57,7 @@ final class Renderer
 
     /** Options on the roadmap that later versions will use; accepted now, ignored with a note. */
     private const LATER = [
-        'iconpos', 'from', 'fields', 'order', 'limit', 'disabled',
+        'iconpos', 'disabled',
     ];
 
     /** Wayfin menu choices (tabs is for tab sets only). */
@@ -97,6 +100,14 @@ final class Renderer
 
     /** @var array<string, true> option names already reported as "later" */
     private array $laterSeen = [];
+
+    private ?ArticleSource $source = null;
+
+    /** Where articles come from for from= (none: the tags are noted and left empty). */
+    public function setSource(?ArticleSource $source): void
+    {
+        $this->source = $source;
+    }
 
     /**
      * @param array<string, mixed> $defaults look, tabs_look, density, round, heading, mode, anim, tabs_anim, icon, phone, bp, align,
@@ -190,12 +201,187 @@ final class Renderer
 
         $level = $this->headingLevel($c->opts);
 
+        // Articles pulled in are left out of the index and of feeds: their access can't be judged there.
+        $c = $this->withoutSources($c);
+
         foreach ($c->items as $item) {
             $title = $item->title !== '' ? $item->title : Text::esc('Untitled');
             $out  .= '<h' . $level . '>' . $title . '</h' . $level . '>' . $this->parts($item->parts, $mode, $parentLook);
         }
 
         return $out;
+    }
+
+    /**
+     * Panels from articles: the whole block's from= list, and any panel's own from=. Returns a copy with real panels.
+     * A panel the visitor may not see is left out (editors get a note). The article text is already HTML and is not parsed for tags.
+     */
+    private function expand(Container $c, string &$out): Container
+    {
+        $whole = isset($c->opts['from']) && \is_string($c->opts['from']) ? $c->opts['from'] : null;
+        $own   = false;
+
+        foreach ($c->items as $item) {
+            if (isset($item->opts['from'])) {
+                $own = true;
+                break;
+            }
+        }
+
+        if (isset($c->opts['from']) && $whole === null) {
+            $out .= $this->note('BAD_VALUE', ['from', '']);
+        }
+
+        if ($whole === null && !$own) {
+            return $c;
+        }
+
+        $n        = clone $c;
+        $n->items = [];
+
+        $defaults = $this->fieldList($c->opts['fields'] ?? null, ['body'], $out);
+
+        if ($whole !== null) {
+            foreach ($this->wholeRefs($c, $whole, $out) as $ref) {
+                $it = $this->pull($ref, $defaults, null, $out);
+
+                if ($it !== null) {
+                    $n->items[] = $it;
+                }
+            }
+        }
+
+        foreach ($c->items as $item) {
+            if (!isset($item->opts['from'])) {
+                $n->items[] = $item;
+                continue;
+            }
+
+            $v   = \is_string($item->opts['from']) ? Fields::parseOne($item->opts['from']) : null;
+
+            if ($v === null) {
+                $out .= $this->note('FROM_BAD', [\is_string($item->opts['from']) ? $item->opts['from'] : '']);
+                continue;
+            }
+
+            $fields = $v['fields'] !== '' ? $this->fieldList($v['fields'], $defaults, $out) : $defaults;
+            $it     = $this->pull($v['ref'], $fields, $item, $out);
+
+            if ($it !== null) {
+                $n->items[] = $it;
+            }
+        }
+
+        return $n;
+    }
+
+    /** The references a whole block pulls: its list, with categories expanded (duplicates dropped, capped). */
+    private function wholeRefs(Container $c, string $value, string &$out): array
+    {
+        $list = Fields::parseList($value);
+
+        foreach ($list['bad'] as $b) {
+            $out .= $this->note('FROM_BAD', [$b]);
+        }
+
+        $refs = [];
+
+        foreach ($list['refs'] as $r) {
+            if (strncmp($r, 'cat:', 4) !== 0) {
+                $refs[] = $r;
+                continue;
+            }
+
+            if ($this->source === null) {
+                $out .= $this->note('NO_SOURCE', []);
+                continue;
+            }
+
+            $order = $this->choice($c->opts['order'] ?? null, ['ordering', 'date', 'title'], 'ordering', 'order', $out);
+            $limit = isset($c->opts['limit']) && \is_string($c->opts['limit']) && ctype_digit($c->opts['limit']) ? (int) $c->opts['limit'] : 20;
+            $res   = $this->source->category(substr($r, 4), $order, max(1, min($limit, Fields::MAX_PANELS)));
+
+            if ($res['note'] !== '') {
+                $out .= $this->note($res['note'], $res['args']);
+            }
+
+            foreach ($res['refs'] as $x) {
+                $refs[] = (string) $x;
+            }
+        }
+
+        return \array_slice(array_values(array_unique($refs)), 0, Fields::MAX_PANELS);
+    }
+
+    /**
+     * @param  mixed    $value    a fields= value
+     * @param  string[] $default
+     * @return string[]
+     */
+    private function fieldList($value, array $default, string &$out): array
+    {
+        if (!\is_string($value) || trim($value) === '') {
+            return $default;
+        }
+
+        $p = Fields::parse($value);
+
+        foreach ($p['bad'] as $b) {
+            $out .= $this->note('FIELD_BAD', [$b]);
+        }
+
+        return $p['fields'] ?: $default;
+    }
+
+    /** One panel from one article, or null when nothing should show. */
+    private function pull(string $ref, array $fields, ?Item $own, string &$out): ?Item
+    {
+        if ($this->source === null) {
+            $out .= $this->note('NO_SOURCE', []);
+
+            return null;
+        }
+
+        $r = $this->source->fetch($ref, $fields);
+
+        if ($r['note'] !== '') {
+            $out .= $this->note($r['note'], $r['args']);
+        }
+
+        if (!$r['ok']) {
+            return null;
+        }
+
+        $it        = new Item();
+        $it->opts  = $own !== null ? $own->opts : [];
+        unset($it->opts['from']);
+        $it->title = $own !== null && $own->title !== '' ? $own->title : Text::esc($r['title']);
+        $it->parts = array_merge($r['html'] !== '' ? [$r['html']] : [], $own !== null ? $own->parts : []);
+
+        if (!isset($it->opts['id']) && $r['alias'] !== '' && Text::validId($r['alias'])) {
+            $it->opts['id'] = $r['alias'];
+        }
+
+        return $it;
+    }
+
+    /** The same block with the article panels taken out (no articles in the index or in feeds). */
+    private function withoutSources(Container $c): Container
+    {
+        $n        = clone $c;
+        $n->items = [];
+
+        if (isset($c->opts['from'])) {
+            return $n;
+        }
+
+        foreach ($c->items as $item) {
+            if (!isset($item->opts['from'])) {
+                $n->items[] = $item;
+            }
+        }
+
+        return $n;
     }
 
     /** Notes for options that are unknown, belong to the other block type, or are planned for later. */
@@ -513,6 +699,12 @@ final class Renderer
 
         $this->checkOptions($c, $out);
 
+        $c = $this->expand($c, $out);
+
+        if ($c->items === [] && isset($c->opts['from'])) {
+            return $out;
+        }
+
         $look  = $this->resolveLook($c, $parentLook, $out);
         $level = $this->headingLevel($o);
 
@@ -602,6 +794,12 @@ final class Renderer
         $this->usedWidgets = true;
 
         $this->checkOptions($c, $out);
+
+        $c = $this->expand($c, $out);
+
+        if ($c->items === [] && isset($c->opts['from'])) {
+            return $out;
+        }
 
         $look  = $this->resolveLook($c, $parentLook, $out);
         $level = $this->headingLevel($o);

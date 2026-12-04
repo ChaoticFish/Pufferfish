@@ -81,6 +81,18 @@ s = defaultState('accordion'); s.look = 'nope'; ok(!buildTag(s).text.includes('|
   eq(buildTag(w1).text.split('\n')[0], '{accordion}', 'wayfin=tabs is not offered for accordions');
   const w2 = defaultState('tabs'); w2.opts.wayfin = 'tabs';
   eq(buildTag(w2).text.split('\n')[0], '{tabs:wayfin=tabs}', 'tab sets can take one item per tab');
+  const f1 = defaultState('accordion'); f1.opts.from = '12, returns-policy ,cat:press'; f1.opts.fields = 'Intro+excerpt'; f1.opts.order = 'date'; f1.opts.limit = '6'; f1.name = 'faq';
+  eq(buildTag(f1).text, '{accordion faq:from="12,returns-policy,cat:press",fields=intro+excerpt,order=date,limit=6}', 'whole block from articles is one tag with no closing tag');
+  const f2 = defaultState('tabs'); f2.opts.from = '12'; f2.look = 'pills';
+  eq(buildTag(f2).text, '{tabs:from=12|pills}', 'tabs from one article');
+  const f3 = defaultState('accordion'); f3.opts.from = 'bad ref'; f3.opts.fields = 'nope'; f3.opts.limit = '99';
+  ok(buildTag(f3).errors.from && !buildTag(f3).text.includes('from='), 'bad list flagged and left out');
+  f3.opts.from = '12';
+  ok(buildTag(f3).errors.fields && buildTag(f3).errors.limit, 'bad fields and limit flagged');
+  const f4 = defaultState('accordion'); f4.panels = [{ title: 'Own', id: '', accent: '', badge: '', from: '', open: false }, { title: '', id: '', accent: '', badge: '', from: '12:Intro+fulltext', open: true }, { title: 'Returns', id: 'ret', accent: '', badge: '', from: 'faqs/returns', open: false }];
+  eq(buildTag(f4).text, '{accordion}\n{panel Own}\nSection text here.\n{panel|from=12:intro+fulltext,open}\n{panel Returns|from=faqs/returns,id=ret}\n{/accordion}', 'panels from articles skip the placeholder text');
+  const f5 = defaultState('accordion'); f5.panels = [{ title: 'X', id: '', accent: '', badge: '', from: 'bad ref', open: false }];
+  ok(buildTag(f5).errors.panelFrom, 'bad panel reference flagged');
   a4.opts.anim = 'bogus'; a4.opts.numbered = 'maybe';
   eq(buildTag(a4).text.split('\n')[0], '{accordion}', 'unknown effect and flag values are left out');
   a4.panels[0].badge = 'New'; a4.panels[1].badge = 'Almost done'; a4.panels[2].badge = '  ';

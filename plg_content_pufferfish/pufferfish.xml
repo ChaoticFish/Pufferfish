@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.6.0</version>
+	<version>0.7.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -148,6 +148,13 @@
 					<option value="group">PLG_CONTENT_PUFFERFISH_WAYFIN_GROUP</option>
 					<option value="off">PLG_CONTENT_PUFFERFISH_WAYFIN_OFF</option>
 				</field>
+			</fieldset>
+			<fieldset name="articles" label="PLG_CONTENT_PUFFERFISH_FIELDSET_ARTICLES">
+				<field name="process_plugins" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_PROCESS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_PROCESS_DESC" default="0" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="excerpt_limit" type="number" label="PLG_CONTENT_PUFFERFISH_FIELD_EXCERPT_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_EXCERPT_DESC" default="40" min="0" max="500" filter="integer"/>
 			</fieldset>
 			<fieldset name="advanced">
 				<field name="editor_notes" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_NOTES_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_NOTES_DESC" default="1" layout="joomla.form.field.radio.switcher">

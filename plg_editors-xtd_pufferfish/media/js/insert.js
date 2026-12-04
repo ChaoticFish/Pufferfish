@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.6.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.7.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -95,6 +95,22 @@ const EN = {
   ANIM_SLIDE: 'Slide',
   ANIM_FADE: 'Fade',
   ANIM_SNAP: 'Snap (instant)',
+  SEC_ARTICLES: 'Articles as a source',
+  FROM: 'Pull the whole block from articles',
+  FROM_HINT: 'Ids, aliases or category-alias/article-alias, separated by commas, or cat:category-alias for a category. When this is filled in, the block is one tag and the sections list is not used.',
+  FIELDS: 'Fields to show',
+  FIELDS_HINT: 'title, intro, fulltext, body, excerpt, image, link or field:name, joined with +. Empty means body.',
+  ORDER: 'Category order',
+  ORDER_ORDERING: 'Article order',
+  ORDER_DATE: 'Newest first',
+  ORDER_TITLE: 'Title',
+  LIMIT: 'Most articles from a category',
+  PANEL_FROM: 'From an article',
+  PANEL_FROM_HINT: 'An id, alias or category-alias/article-alias, then optionally : and fields (12:intro+fulltext). Leave the title empty to use the article title.',
+  ERR_FROM: 'Use ids, aliases, category-alias/article-alias or cat:category-alias, separated by commas.',
+  ERR_FIELDS: 'Use title, intro, fulltext, body, excerpt, image, link or field:name, joined with +.',
+  ERR_LIMIT: 'Use a number from 1 to 50.',
+  ERR_PANEL_FROM: 'Use an id, alias or category-alias/article-alias, then optionally : and fields.',
   WAYFIN: 'In the Wayfin menu',
   W_ON: 'List the titles',
   W_GROUP: 'List under a group label',
@@ -154,6 +170,35 @@ export const accentOk = (v) => {
   return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(s) || ACCENT_NAMES.includes(s);
 };
 
+const FIELD_NAMES = ['title', 'intro', 'fulltext', 'body', 'excerpt', 'image', 'link'];
+const REF_RE = /^(?:\d+|[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)?)$/;
+
+/** A whole-block from= list, normalised, or null when anything in it is not a reference. */
+export const cleanFrom = (v) => {
+  const parts = String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) return '';
+  return parts.every((x) => REF_RE.test(x) || /^cat:[A-Za-z0-9_-]+$/i.test(x)) ? parts.join(',') : null;
+};
+
+/** A fields list (a+b), normalised, or null when a name is not known. */
+export const cleanFields = (v) => {
+  const parts = String(v || '').split(/[+,\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!parts.length) return '';
+  return parts.every((x) => FIELD_NAMES.includes(x) || /^field:[a-z0-9_-]+$/.test(x)) ? [...new Set(parts)].join('+') : null;
+};
+
+/** A panel's from=: REF or REF:fields, normalised, or null when it is not valid. */
+export const cleanPanelFrom = (v) => {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  const i = s.indexOf(':');
+  const ref = i < 0 ? s : s.slice(0, i);
+  if (!REF_RE.test(ref)) return null;
+  if (i < 0) return ref;
+  const f = cleanFields(s.slice(i + 1));
+  return f === null ? null : (f ? `${ref}:${f}` : ref);
+};
+
 const quote = (v) => (/[\s,|]/.test(v) ? `"${v}"` : v);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -161,13 +206,14 @@ export const defaultOpts = () => ({
   mode: '', open: '', h: '', density: '', round: '', icon: '', accent: '', class: '',
   pos: '', align: '', manual: false, phone: '', bp: '', label: '', anim: '', printOff: false,
   remember: '', hash: '', numbered: '', search: '', controls: '', copylink: '', wayfin: '',
+  from: '', fields: '', order: '', limit: '',
 });
 
 export const defaultState = (type = 'accordion') => ({
   type,
   name: '',
   look: '',
-  panels: [1, 2, 3].map((n) => ({ title: t('SECTION_DEFAULT').replace('%d', String(n)), id: '', accent: '', badge: '', open: false })),
+  panels: [1, 2, 3].map((n) => ({ title: t('SECTION_DEFAULT').replace('%d', String(n)), id: '', accent: '', badge: '', from: '', open: false })),
   opts: defaultOpts(),
 });
 
@@ -215,6 +261,21 @@ export function buildTag(state) {
   flag('copylink', !tabs);
   if (o.printOff) opts.push('print=off');
 
+  // Articles as the whole source: one tag, no sections list.
+  const fromList = cleanFrom(o.from);
+  if (fromList === null) errors.from = true;
+  const wholeFrom = !!fromList;
+  if (wholeFrom) {
+    opts.push(`from=${quote(fromList)}`);
+    const f = cleanFields(o.fields);
+    if (f === null) errors.fields = true; else if (f) opts.push(`fields=${f}`);
+    if (['ordering', 'date', 'title'].includes(o.order)) opts.push(`order=${o.order}`);
+    const lim = String(o.limit || '').trim();
+    if (lim) { if (/^\d+$/.test(lim) && +lim >= 1 && +lim <= 50) opts.push(`limit=${+lim}`); else errors.limit = true; }
+  } else if (String(o.fields || '').trim() && cleanFields(o.fields) === null) {
+    errors.fields = true;
+  }
+
   if (tabs) {
     if (o.pos) opts.push(`pos=${o.pos}`);
     if (o.align) opts.push(`align=${o.align}`);
@@ -230,8 +291,15 @@ export function buildTag(state) {
   const placeholder = t('PLACEHOLDER');
   const body = [];
 
+  if (wholeFrom) {
+    return { text: `{${head}}`, html: esc(`{${head}}`), errors };
+  }
+
   state.panels.forEach((p) => {
     const bits = [];
+    const pf = cleanPanelFrom(p.from);
+    if (pf === null) errors.panelFrom = true;
+    if (pf) bits.push(`from=${pf}`);
     if (p.id) bits.push(`id=${p.id}`);
     if (p.open) bits.push('open');
     if (p.accent) bits.push(`accent=${p.accent.toLowerCase()}`);
@@ -241,8 +309,8 @@ export function buildTag(state) {
       else bits.push(`badge=${quote(badge)}`);
     }
     const title = String(p.title).replace(/\|/g, '\\|');
-    lines.push(`{${item} ${title}${bits.length ? `|${bits.join(',')}` : ''}}`);
-    lines.push(placeholder);
+    lines.push(`{${item}${title ? ` ${title}` : ''}${bits.length ? `|${bits.join(',')}` : ''}}`);
+    if (!pf) lines.push(placeholder);
     body.push(title);
   });
 
@@ -417,6 +485,8 @@ function openDialog() {
     const accList = el('datalist', { id: pAccent.getAttribute('list') }, ACCENT_NAMES.map((a) => el('option', { value: a })));
     const pBadge = text();
     const pBadgeErr = el('p', { class: `${P}-err`, hidden: true });
+    const pFrom = text({ placeholder: '12:intro+fulltext' });
+    const pFromErr = el('p', { class: `${P}-err`, hidden: true });
     const pOpen = check();
     const pTitleErr = el('p', { class: `${P}-err`, hidden: true });
     const pIdErr = el('p', { class: `${P}-err`, hidden: true });
@@ -429,6 +499,7 @@ function openDialog() {
       el('div', { class: `${P}-field` }, el('label', { for: pId.id, text: t('PANEL_ID') }), pId, el('p', { class: `${P}-hint`, text: t('PANEL_ID_HINT') }), pIdErr),
       el('div', { class: `${P}-field` }, el('label', { for: pAccent.id, text: t('PANEL_ACCENT') }), pAccent, accList, pAccErr),
       el('div', { class: `${P}-field` }, el('label', { for: pBadge.id, text: t('BADGE') }), pBadge, el('p', { class: `${P}-hint`, text: t('BADGE_HINT') }), pBadgeErr),
+      el('div', { class: `${P}-field ${P}-wide` }, el('label', { for: pFrom.id, text: t('PANEL_FROM') }), pFrom, el('p', { class: `${P}-hint`, text: t('PANEL_FROM_HINT') }), pFromErr),
       el('div', { class: `${P}-field ${P}-check ${P}-wide` }, pOpen, el('label', { for: pOpen.id, text: t('PANEL_OPEN') })),
       el('div', { class: `${P}-pl-actions` }, addBtn, cancelEditBtn));
     const panels = section(t('SEC_PANELS'), true, el('div', { class: `${P}-pl` }, list, listEmpty, form));
@@ -492,6 +563,16 @@ function openDialog() {
       optField('copylink', t('COPYLINK'), copylinkSel, { forType: 'accordion' }),
       optField('printOff', t('PRINT_OFF'), printCb, { bool: true, wide: true })));
 
+    const fromIn = text({ placeholder: '12, returns-policy, cat:press' });
+    const fieldsIn = text({ placeholder: 'body' });
+    const orderSel = select([['', t('ORDER_ORDERING')], ['date', t('ORDER_DATE')], ['title', t('ORDER_TITLE')]]);
+    const limitIn = text({ inputmode: 'numeric', placeholder: '20' });
+    const articles = section(t('SEC_ARTICLES'), false, el('div', { class: `${P}-grid` },
+      optField('from', t('FROM'), fromIn, { hint: t('FROM_HINT'), wide: true }),
+      optField('fields', t('FIELDS'), fieldsIn, { hint: t('FIELDS_HINT'), wide: true }),
+      optField('order', t('ORDER'), orderSel),
+      optField('limit', t('LIMIT'), limitIn)));
+
     // Site defaults shown as the empty choice's label (rule 16).
     const tabsMode = () => state.type === 'tabs';
     const setSiteLabels = () => {
@@ -536,7 +617,7 @@ function openDialog() {
       el('div', { class: `${P}-body` },
         el('p', { class: `${P}-hint`, text: t('INTRO') }),
         OPTS.pluginEnabled === false ? el('p', { class: `${P}-hint ${P}-note`, text: t('PLUGIN_OFF') }) : null,
-        typeBox, panels.box, block.box, style.box, behavior.box),
+        typeBox, panels.box, block.box, style.box, behavior.box, articles.box),
       el('div', { class: `${P}-tagbox` },
         el('div', { class: `${P}-tagbar` }, el('span', { class: `${P}-hint`, text: t('YOUR_TAG') }), copyBtn),
         tagPre, copyMsg, live),
@@ -550,7 +631,7 @@ function openDialog() {
       state.panels.forEach((p, i) => {
         const btn = (label, glyph, cb, dis) => el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'aria-label': `${label}: ${p.title}`, text: glyph, disabled: dis, onclick: cb });
         list.append(el('li', { class: i === editing ? 'is-editing' : false },
-          el('span', { class: `${P}-pl-name` }, p.title, p.open ? el('span', { class: `${P}-pl-flag`, text: t('OPEN_MARK') }) : null),
+          el('span', { class: `${P}-pl-name` }, p.title || p.from, p.open ? el('span', { class: `${P}-pl-flag`, text: t('OPEN_MARK') }) : null),
           btn(t('MOVE_UP'), '↑', () => move(i, -1), i === 0),
           btn(t('MOVE_DOWN'), '↓', () => move(i, 1), i === state.panels.length - 1),
           btn(t('EDIT'), t('EDIT'), () => startEdit(i)),
@@ -597,6 +678,7 @@ function openDialog() {
       const setCount = (sec, v) => { sec.count.hidden = !v; sec.count.textContent = v ? String(v) : ''; };
       setCount(style, n(styleKeys));
       setCount(behavior, n(behKeys));
+      setCount(articles, n(['from', 'fields', 'order', 'limit']));
       setCount(block, (state.name ? 1 : 0) + (state.look ? 1 : 0));
       setCount(panels, state.panels.length);
 
@@ -612,8 +694,8 @@ function openDialog() {
     // ---- panel list actions ----
     const clearForm = () => {
       editing = -1;
-      pTitle.value = ''; pId.value = ''; pAccent.value = ''; pBadge.value = ''; pOpen.checked = false;
-      showErr(pTitleErr, pTitle, ''); showErr(pIdErr, pId, ''); showErr(pAccErr, pAccent, ''); showErr(pBadgeErr, pBadge, '');
+      pTitle.value = ''; pId.value = ''; pAccent.value = ''; pBadge.value = ''; pFrom.value = ''; pOpen.checked = false;
+      showErr(pFromErr, pFrom, ''); showErr(pTitleErr, pTitle, ''); showErr(pIdErr, pId, ''); showErr(pAccErr, pAccent, ''); showErr(pBadgeErr, pBadge, '');
     };
 
     const move = (i, d) => {
@@ -633,7 +715,7 @@ function openDialog() {
     const startEdit = (i) => {
       const p = state.panels[i];
       editing = i;
-      pTitle.value = p.title; pId.value = p.id; pAccent.value = p.accent; pBadge.value = p.badge || ''; pOpen.checked = p.open;
+      pTitle.value = p.title; pId.value = p.id; pAccent.value = p.accent; pBadge.value = p.badge || ''; pFrom.value = p.from || ''; pOpen.checked = p.open;
       refresh();
       pTitle.focus();
     };
@@ -643,8 +725,12 @@ function openDialog() {
       const id = pId.value.trim().toLowerCase();
       const accent = pAccent.value.trim();
       const badge = pBadge.value.replace(/\s+/g, ' ').trim();
+      const from = pFrom.value.trim();
       let bad = false;
-      if (!title) { showErr(pTitleErr, pTitle, t('ERR_TITLE_EMPTY')); bad = true; }
+      if (from && cleanPanelFrom(from) === null) { showErr(pFromErr, pFrom, t('ERR_PANEL_FROM')); bad = true; }
+      else showErr(pFromErr, pFrom, '');
+      if (!title && from && cleanPanelFrom(from) !== null) showErr(pTitleErr, pTitle, '');
+      else if (!title) { showErr(pTitleErr, pTitle, t('ERR_TITLE_EMPTY')); bad = true; }
       else if (/[{}]/.test(title)) { showErr(pTitleErr, pTitle, t('ERR_TITLE_CHARS')); bad = true; }
       else showErr(pTitleErr, pTitle, '');
       if (id && !ID_RE.test(id)) { showErr(pIdErr, pId, t('ERR_ID')); bad = true; }
@@ -656,7 +742,7 @@ function openDialog() {
       else showErr(pBadgeErr, pBadge, '');
       if (bad) return;
 
-      const rec = { title, id, accent: accent.toLowerCase(), badge, open: pOpen.checked };
+      const rec = { title, id, accent: accent.toLowerCase(), badge, from: cleanPanelFrom(from) || '', open: pOpen.checked };
       // Tabs, and an accordion that isn't "several at once", start with one open at most.
       if (rec.open && (tabsMode() || state.opts.mode !== 'multi')) state.panels.forEach((p) => { p.open = false; });
       if (editing >= 0) state.panels[editing] = rec; else state.panels.push(rec);
