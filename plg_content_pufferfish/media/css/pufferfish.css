@@ -1,4 +1,4 @@
-/*! Pufferfish 0.7.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.7.1 | Chaotic Fish Design | GPL-2.0-or-later */
 /* Self-contained: no Bootstrap CSS or JS needed. Colors follow the site theme through Bootstrap's --bs-* variables when they exist and fall back to plain values when they don't. */
 
 /*=== Tokens ===*/
@@ -98,7 +98,7 @@
 .pf-look-simple>.pf-nav>.pf-tab:focus-visible{box-shadow:inset 0 0 0 4px var(--pf-accent);}
 
 /*=== Look: Line ===*/
-:where(.pf-look-line){--pf-head-bg:transparent;--pf-head-bg-open:transparent;--pf-pad-x:0;}
+:where(.pf-look-line){--pf-head-bg:transparent;--pf-head-bg-open:transparent;--pf-pad-x:0px;}
 :where(.pf-look-line) .pf-item{border-bottom:1px solid var(--pf-border);}
 :where(.pf-look-line) .pf-btn{font-weight:500;}
 :where(.pf-look-line) .pf-btn[aria-expanded=true]{font-weight:600;}
