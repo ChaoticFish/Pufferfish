@@ -1,4 +1,4 @@
-/*! Pufferfish 0.7.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.7.2 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -489,11 +489,11 @@
       this.announce(x, on, source);
     }
 
-    /** A pane with nothing focusable in it gets a tab stop, so keyboard users can reach its text. */
+    /** The open pane, if it has nothing focusable in it, gets a tab stop so keyboard users can reach its text. Closed panes get none. */
     focusables() {
       const tabs = this.mode === 'tabs' || this.mode === 'scroll' || this.mode === 'menu';
       this.items.forEach((x) => {
-        if (tabs && !x.panel.querySelector(FOCUSABLE)) x.panel.setAttribute('tabindex', '0');
+        if (tabs && x === this.items[this.active] && !x.panel.querySelector(FOCUSABLE)) x.panel.setAttribute('tabindex', '0');
         else x.panel.removeAttribute('tabindex');
       });
     }
@@ -801,7 +801,7 @@
     setTimeout(() => el.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' }), reduce.matches ? 0 : 260);
   };
 
-  window.Pufferfish = { version: '0.7.1', init, open, close, toggle };
+  window.Pufferfish = { version: '0.7.2', init, open, close, toggle };
 
   const boot = () => {
     init();
