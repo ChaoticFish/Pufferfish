@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.7.2 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.8.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -62,6 +62,15 @@ const EN = {
   I_CHEVRON: 'Chevron',
   I_PLUS: 'Plus',
   I_CARET: 'Caret',
+  I_FISH: 'Fish',
+  ICONCUSTOM: 'Custom icon',
+  ICONCUSTOM_HINT: 'Optional, replaces the icon above. FontAwesome classes (fa-solid fa-star) or an image from the media folder (img:images/icons/star.svg).',
+  ICONPOS: 'Icon position',
+  ICONPOS_START: 'Start',
+  ICONPOS_END: 'End',
+  ROTATE: 'Turn the icon when opened',
+  OFFSET: 'Scroll offset (pixels)',
+  OFFSET_HINT: 'Space left above a panel when a link scrolls to it. 0 to 500.',
   I_NONE: 'None',
   MODE: 'Open sections',
   MODE_SINGLE: 'One at a time',
@@ -134,6 +143,8 @@ const EN = {
   ERR_CLASS: 'Class names use letters, digits, - and _, and start with a letter. Left out until fixed.',
   ERR_LABEL: "Can't contain { } | or quotes. Left out until fixed.",
   ERR_BP: 'Use a number from 320 to 1920. Left out until fixed.',
+  ERR_ICONCUSTOM: 'Use FontAwesome classes starting with fa, or img:images/... ending in svg, png, webp, jpg, gif or avif. Left out until fixed.',
+  ERR_OFFSET: 'Use a whole number from 0 to 500. Left out until fixed.',
   ERR_TITLE_EMPTY: 'Give it a title.',
   ERR_TITLE_CHARS: "A title can't contain { or }.",
   ERR_ID: 'Use letters, digits, - and _ only.',
@@ -164,6 +175,8 @@ const ACCENT_NAMES = ['teal', 'orange', 'purple', 'yellow', 'primary', 'secondar
 
 const ID_RE = /^[a-z0-9_-]+$/;
 const NAME_RE = /^[A-Za-z0-9_-]+$/;
+
+export const iconOk = (v) => /^fa[a-z0-9-]*( [a-z0-9-]+)*$/i.test(v) || /^img:images\/[A-Za-z0-9_ ./-]+\.(svg|png|webp|jpe?g|gif|avif)$/i.test(v) && !v.includes('..');
 
 export const accentOk = (v) => {
   const s = String(v).trim().toLowerCase();
@@ -203,7 +216,7 @@ const quote = (v) => (/[\s,|]/.test(v) ? `"${v}"` : v);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export const defaultOpts = () => ({
-  mode: '', open: '', h: '', density: '', round: '', icon: '', accent: '', class: '',
+  mode: '', open: '', h: '', density: '', round: '', icon: '', iconcustom: '', iconpos: '', rotate: '', offset: '', accent: '', class: '',
   pos: '', align: '', manual: false, phone: '', bp: '', label: '', anim: '', printOff: false,
   remember: '', hash: '', numbered: '', search: '', controls: '', copylink: '', wayfin: '',
   from: '', fields: '', order: '', limit: '',
@@ -234,7 +247,12 @@ export function buildTag(state) {
   if (o.h) opts.push(`h=${o.h}`);
   if (o.density) opts.push(`density=${o.density}`);
   if (o.round) opts.push(`round=${o.round}`);
-  if (o.icon) opts.push(`icon=${o.icon}`);
+  const iconCustom = String(o.iconcustom || '').trim().replace(/\s+/g, ' ');
+  if (iconCustom) { if (iconOk(iconCustom) && iconCustom.length <= 80) opts.push(`icon=${quote(iconCustom)}`); else errors.iconcustom = true; }
+  else if (o.icon) opts.push(`icon=${o.icon}`);
+  if (o.iconpos === 'start' || o.iconpos === 'end') opts.push(`iconpos=${o.iconpos}`);
+  const offset = String(o.offset || '').trim();
+  if (offset) { if (/^\d{1,3}$/.test(offset) && Number(offset) <= 500) opts.push(`offset=${offset}`); else errors.offset = true; }
 
   const accent = String(o.accent || '').trim();
   if (accent) { if (accentOk(accent)) opts.push(`accent=${accent.toLowerCase()}`); else errors.accent = true; }
@@ -259,6 +277,7 @@ export function buildTag(state) {
   flag('search', true);
   flag('controls', !tabs);
   flag('copylink', !tabs);
+  flag('rotate', true);
   if (o.printOff) opts.push('print=off');
 
   // Articles as the whole source: one tag, no sections list.
@@ -512,7 +531,10 @@ function openDialog() {
     const hSel = select([['', siteLabel('')], ...[2, 3, 4, 5, 6].map((n) => [String(n), `h${n}`])]);
     const densSel = select([['', siteLabel('')], ['compact', t('D_COMPACT')], ['cozy', t('D_COZY')], ['roomy', t('D_ROOMY')]]);
     const roundSel = select([['', siteLabel('')], ['none', t('R_NONE')], ['sm', t('R_SM')], ['md', t('R_MD')], ['pill', t('R_PILL')]]);
-    const iconSel = select([['', siteLabel('')], ['chevron', t('I_CHEVRON')], ['plus', t('I_PLUS')], ['caret', t('I_CARET')], ['none', t('I_NONE')]]);
+    const iconSel = select([['', siteLabel('')], ['chevron', t('I_CHEVRON')], ['plus', t('I_PLUS')], ['caret', t('I_CARET')], ['fish', t('I_FISH')], ['none', t('I_NONE')]]);
+    const iconCustomIn = text({ placeholder: 'fa-solid fa-star' });
+    const iconPosSel = select([['', siteLabel('')], ['start', t('ICONPOS_START')], ['end', t('ICONPOS_END')]]);
+    const offsetIn = text({ inputmode: 'numeric', placeholder: D.offset || '0' });
     const accentIn = text({ list: pAccent.getAttribute('list'), placeholder: D.accent || '' });
     const classIn = text();
     const posSel = select([['', siteLabel('')], ['top', t('POS_TOP')], ['start', t('POS_START')], ['end', t('POS_END')]]);
@@ -530,6 +552,7 @@ function openDialog() {
     const searchSel = flagSel();
     const controlsSel = flagSel();
     const copylinkSel = flagSel();
+    const rotateSel = flagSel();
     const printCb = check();
 
     const nameField = el('div', { class: `${P}-field` }, el('label', { for: nameIn.id, text: t('NAME') }), nameIn, el('p', { class: `${P}-hint`, text: t('NAME_HINT') }), el('p', { class: `${P}-err`, hidden: true }));
@@ -540,6 +563,9 @@ function openDialog() {
       optField('density', t('DENSITY'), densSel),
       optField('round', t('ROUND'), roundSel),
       optField('icon', t('ICON'), iconSel),
+      optField('iconcustom', t('ICONCUSTOM'), iconCustomIn, { hint: t('ICONCUSTOM_HINT'), wide: true }),
+      optField('iconpos', t('ICONPOS'), iconPosSel),
+      optField('rotate', t('ROTATE'), rotateSel),
       optField('accent', t('ACCENT'), accentIn, { hint: t('ACCENT_HINT') }),
       optField('class', t('CLASS'), classIn, { hint: t('CLASS_HINT'), wide: true })));
 
@@ -561,10 +587,11 @@ function openDialog() {
       optField('wayfin', t('WAYFIN'), wayfinSel),
       optField('controls', t('CONTROLS'), controlsSel, { forType: 'accordion', hint: t('CONTROLS_HINT') }),
       optField('copylink', t('COPYLINK'), copylinkSel, { forType: 'accordion' }),
+      optField('offset', t('OFFSET'), offsetIn, { hint: t('OFFSET_HINT') }),
       optField('printOff', t('PRINT_OFF'), printCb, { bool: true, wide: true })));
 
     const fromIn = text({ placeholder: '12, returns-policy, cat:press' });
-    const fieldsIn = text({ placeholder: 'body' });
+    const fieldsIn = text({ placeholder: D.fields || 'body' });
     const orderSel = select([['', t('ORDER_ORDERING')], ['date', t('ORDER_DATE')], ['title', t('ORDER_TITLE')]]);
     const limitIn = text({ inputmode: 'numeric', placeholder: '20' });
     const articles = section(t('SEC_ARTICLES'), false, el('div', { class: `${P}-grid` },
@@ -583,6 +610,7 @@ function openDialog() {
       set(densSel, D.density);
       set(roundSel, D.round);
       set(iconSel, D.icon);
+      set(iconPosSel, D.iconpos);
       set(posSel, 'top');
       set(alignSel, D.align);
       set(phoneSel, D.phone);
@@ -593,7 +621,7 @@ function openDialog() {
       tabsOpt.hidden = !tabsMode();
       tabsOpt.disabled = !tabsMode();
       if (!tabsMode() && state.opts.wayfin === 'tabs') { state.opts.wayfin = ''; wayfinSel.value = ''; }
-      [['remember', rememberSel], ['hash', hashSel], ['numbered', numberedSel], ['search', searchSel], ['controls', controlsSel], ['copylink', copylinkSel]]
+      [['remember', rememberSel], ['hash', hashSel], ['numbered', numberedSel], ['search', searchSel], ['controls', controlsSel], ['copylink', copylinkSel], ['rotate', rotateSel]]
         .forEach(([k, sel]) => set(sel, D[k] ? flagLabel(D[k]) : ''));
       // Tabs have no slide.
       const slideOpt = animSel.querySelector('option[value="slide"]');
@@ -670,10 +698,10 @@ function openDialog() {
         f.err.hidden = !bad;
         f.err.textContent = bad ? t(`ERR_${f.key.toUpperCase()}`) : '';
       });
-      const styleKeys = ['density', 'round', 'icon', 'accent', 'class'];
+      const styleKeys = ['density', 'round', 'icon', 'iconcustom', 'iconpos', 'rotate', 'accent', 'class'];
       const behKeys = tabsMode()
-        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'wayfin', 'printOff']
-        : ['mode', 'open', 'h', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'wayfin', 'controls', 'copylink', 'printOff'];
+        ? ['h', 'pos', 'align', 'phone', 'bp', 'manual', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'wayfin', 'offset', 'printOff']
+        : ['mode', 'open', 'h', 'label', 'anim', 'numbered', 'remember', 'hash', 'search', 'wayfin', 'controls', 'copylink', 'offset', 'printOff'];
       const n = (keys) => keys.filter((k) => state.opts[k]).length;
       const setCount = (sec, v) => { sec.count.hidden = !v; sec.count.textContent = v ? String(v) : ''; };
       setCount(style, n(styleKeys));

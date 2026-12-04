@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.7.2
+ * @version     0.8.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */

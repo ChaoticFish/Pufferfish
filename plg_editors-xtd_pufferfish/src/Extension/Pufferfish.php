@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.7.2
+ * @version     0.8.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -44,7 +44,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         'PANEL_ACCENT', 'PANEL_OPEN', 'ADD_PANEL', 'ADD_TAB', 'UPDATE_PANEL', 'UPDATE_TAB', 'CANCEL_EDIT', 'EDIT',
         'REMOVE', 'MOVE_UP', 'MOVE_DOWN', 'OPEN_MARK', 'LIST_EMPTY', 'NAME', 'NAME_HINT', 'LOOK', 'SITE_DEFAULT',
         'SITE_DEFAULT_OF', 'DENSITY', 'ROUND', 'ICON', 'ACCENT', 'ACCENT_HINT', 'CLASS', 'CLASS_HINT', 'D_COMPACT',
-        'D_COZY', 'D_ROOMY', 'R_NONE', 'R_SM', 'R_MD', 'R_PILL', 'I_CHEVRON', 'I_PLUS', 'I_CARET', 'I_NONE', 'MODE',
+        'D_COZY', 'D_ROOMY', 'R_NONE', 'R_SM', 'R_MD', 'R_PILL', 'I_CHEVRON', 'I_PLUS', 'I_CARET', 'I_FISH', 'I_NONE', 'ICONCUSTOM', 'ICONCUSTOM_HINT', 'ICONPOS', 'ICONPOS_START', 'ICONPOS_END', 'ROTATE', 'OFFSET', 'OFFSET_HINT', 'ERR_ICONCUSTOM', 'ERR_OFFSET', 'MODE',
         'MODE_SINGLE', 'MODE_MULTI', 'OPEN', 'OPEN_AS_SET', 'OPEN_NONE', 'OPEN_ALL', 'HEADING', 'POS', 'POS_TOP',
         'POS_START', 'POS_END', 'ALIGN', 'ALIGN_START', 'ALIGN_CENTER', 'ALIGN_END', 'ALIGN_FILL', 'MANUAL',
         'MANUAL_HINT', 'PHONE', 'PHONE_ACCORDION', 'PHONE_SCROLL', 'PHONE_MENU', 'PHONE_STACK', 'BP', 'BP_HINT',
@@ -74,7 +74,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         $wa->registerAndUseScript(
             'editor-button.pufferfish-insert',
             'media/plg_editors_xtd_pufferfish/js/insert.min.js',
-            ['version' => '0.7.2'],
+            ['version' => '0.8.0'],
             ['type' => 'module'],
             ['editors']
         );
@@ -132,6 +132,9 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
                 'density'  => 'density',
                 'round'    => 'round',
                 'icon'     => 'icon',
+                'iconpos'  => 'iconpos',
+                'offset'   => 'offset',
+                'fields'   => 'source_fields',
                 'accent'   => 'accent',
                 'phone'    => 'phone',
                 'bp'       => 'bp',
@@ -142,6 +145,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         ) {
             $out[$key] = (string) $p->get($param, '');
         }
+
+        $out['rotate'] = $p->get('rotate', 1) ? 'on' : 'off';
 
         // The yes/no settings, shown as on or off.
         foreach (['remember', 'hash', 'numbered', 'controls', 'copylink'] as $flag) {

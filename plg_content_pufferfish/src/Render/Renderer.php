@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.7.2
+ * @version     0.8.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -30,7 +30,9 @@ final class Renderer
     /** Looks that exist in this version. */
     public const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
 
-    private const ICONS = ['chevron', 'plus', 'caret', 'none'];
+    private const ICONS = ['chevron', 'plus', 'caret', 'fish', 'none'];
+
+    private const ICON_POSITIONS = ['start', 'end'];
 
     private const DENSITIES = ['compact', 'cozy', 'roomy'];
 
@@ -44,7 +46,8 @@ final class Renderer
 
     /** Options every block understands. */
     private const COMMON = [
-        'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon',
+        'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon', 'iconopen', 'iconpos',
+        'rotate', 'norotate', 'offset',
         'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered', 'search', 'nosearch', 'wayfin',
         'from', 'fields', 'order', 'limit',
     ];
@@ -57,7 +60,7 @@ final class Renderer
 
     /** Options on the roadmap that later versions will use; accepted now, ignored with a note. */
     private const LATER = [
-        'iconpos', 'disabled',
+        'disabled',
     ];
 
     /** Wayfin menu choices (tabs is for tab sets only). */
@@ -86,6 +89,9 @@ final class Renderer
 
     /** Set once any widget was written, so the plugin knows to load the CSS and script. */
     public bool $usedWidgets = false;
+
+    /** True once a block asked for FontAwesome icons, so the plugin can load the font. */
+    public bool $usedFa = false;
 
     /** @var array<string, true> ids handed out so far on this page */
     private array $ids = [];
@@ -130,6 +136,14 @@ final class Renderer
             'anim'          => 'slide',
             'tabs_anim'     => 'snap',
             'icon'          => 'chevron',
+            'iconpos'       => 'end',
+            'rotate'        => true,
+            'fa_closed'     => '',
+            'fa_open'       => '',
+            'img_closed'    => '',
+            'img_open'      => '',
+            'media_base'    => '/',
+            'source_fields' => '',
             'print_open'    => true,
             'remember'      => false,
             'remember_days' => 30,
@@ -239,7 +253,7 @@ final class Renderer
         $n        = clone $c;
         $n->items = [];
 
-        $defaults = $this->fieldList($c->opts['fields'] ?? null, ['body'], $out);
+        $defaults = $this->fieldList($c->opts['fields'] ?? null, $this->defaultFields(), $out);
 
         if ($whole !== null) {
             foreach ($this->wholeRefs($c, $whole, $out) as $ref) {
@@ -318,6 +332,20 @@ final class Renderer
      * @param  string[] $default
      * @return string[]
      */
+    /** The site's default fields for pulled articles (body when none are set or they don't parse). */
+    private function defaultFields(): array
+    {
+        $v = trim((string) $this->d['source_fields']);
+
+        if ($v === '') {
+            return ['body'];
+        }
+
+        $p = Fields::parse($v);
+
+        return $p['fields'] ?: ['body'];
+    }
+
     private function fieldList($value, array $default, string &$out): array
     {
         if (!\is_string($value) || trim($value) === '') {
@@ -475,7 +503,7 @@ final class Renderer
     /**
      * Classes and inline style shared by accordions and tabs.
      *
-     * @return array{classes: string[], style: string[], data: string}  classes, style parts, and the data attributes
+     * @return array{classes: string[], style: string[], data: string, icon: string}  classes, style parts, the data attributes and the icon span
      *         for the effect, print, remember and hash
      */
     private function wrapperBits(Container $c, string $look, string &$out): array
@@ -490,17 +518,11 @@ final class Renderer
         $dens = $this->choice($o['density'] ?? null, self::DENSITIES, (string) $this->d['density'], 'density', $out);
         $rnd  = $this->choice($o['round'] ?? null, self::ROUNDS, (string) $this->d['round'], 'round', $out);
 
-        $iconDefault = (string) $this->d['icon'];
-
-        if ($iconDefault === 'chevron' && $look === 'line') {
-            $iconDefault = 'plus';
-        }
-
-        $icon = $this->choice($o['icon'] ?? null, self::ICONS, $iconDefault, 'icon', $out);
+        $ico = $this->iconBits($o, $look, $out);
 
         $classes[] = 'pf-dens-' . $dens;
         $classes[] = 'pf-round-' . $rnd;
-        $classes[] = 'pf-ico-' . $icon;
+        $classes = array_merge($classes, $ico['classes']);
 
         if (isset($o['class']) && \is_string($o['class'])) {
             $extra = Text::classes($o['class']);
@@ -510,7 +532,12 @@ final class Renderer
             }
         }
 
-        $style  = ['--pf-depth:' . $c->depth];
+        $style  = array_merge(['--pf-depth:' . $c->depth], $ico['style']);
+        $offset = $this->offset($o['offset'] ?? null, $out);
+
+        if ($offset !== '') {
+            $style[] = '--pf-offset:' . $offset;
+        }
         $accent = $this->accent($o['accent'] ?? null, $out);
 
         if ($accent !== '') {
@@ -552,7 +579,156 @@ final class Renderer
             }
         }
 
-        return ['classes' => $classes, 'style' => $style, 'data' => $data];
+        return ['classes' => $classes, 'style' => $style, 'data' => $data, 'icon' => $ico['html']];
+    }
+
+    /**
+     * Icon set, custom icon, position and rotation for one block.
+     *
+     * `icon=` takes a built-in name, FontAwesome classes (`icon="fa-solid fa-star"`) or `img:images/path.svg`;
+     * `iconopen=` is the optional open-state twin (FontAwesome or image, same kind as `icon=`).
+     * The site default may name FontAwesome (`fa`) or an image (`image`) with the values from settings.
+     *
+     * @param array<string, mixed> $o
+     * @return array{classes: string[], style: string[], html: string}
+     */
+    private function iconBits(array $o, string $look, string &$out): array
+    {
+        $default = (string) $this->d['icon'];
+        $closed  = $o['icon'] ?? null;
+        $open    = $o['iconopen'] ?? null;
+
+        if ($closed === null) {
+            if ($default === 'fa' && trim((string) $this->d['fa_closed']) !== '') {
+                $closed = (string) $this->d['fa_closed'];
+                $open ??= trim((string) $this->d['fa_open']) !== '' ? (string) $this->d['fa_open'] : null;
+            } elseif ($default === 'image' && trim((string) $this->d['img_closed']) !== '') {
+                $closed = 'img:' . ltrim(explode('#', (string) $this->d['img_closed'])[0], '/');
+                $open ??= trim((string) $this->d['img_open']) !== '' ? 'img:' . ltrim(explode('#', (string) $this->d['img_open'])[0], '/') : null;
+            }
+        }
+
+        $set = \in_array($default, self::ICONS, true) ? $default : 'chevron';
+
+        if ($set === 'chevron' && $look === 'line') {
+            $set = 'plus';
+        }
+
+        $classes = [];
+        $style   = [];
+        $html    = '<span class="pf-icon" aria-hidden="true"></span>';
+
+        $custom = null;
+
+        if (\is_string($closed) && \in_array(strtolower($closed), self::ICONS, true)) {
+            $set = strtolower($closed);
+        } elseif (\is_string($closed)) {
+            $custom = $this->customIcon($closed);
+
+            if ($custom === null) {
+                $out .= $this->note('BAD_VALUE', ['icon', $closed]);
+            }
+        } elseif ($closed !== null) {
+            $out .= $this->note('BAD_VALUE', ['icon', '']);
+        }
+
+        $second = null;
+
+        if ($custom !== null && \is_string($open)) {
+            $second = $this->customIcon($open);
+
+            if ($second === null || $second['type'] !== $custom['type']) {
+                $out .= $this->note('BAD_VALUE', ['iconopen', $open]);
+                $second = null;
+            }
+        } elseif ($custom === null && $open !== null) {
+            $out .= $this->note('BAD_VALUE', ['iconopen', \is_string($open) ? $open : '']);
+        }
+
+        if ($custom === null) {
+            $classes[] = 'pf-ico-' . $set;
+        } elseif ($custom['type'] === 'fa') {
+            $this->usedFa = true;
+            $classes[]    = 'pf-ico-fa';
+            $html         = '<span class="pf-icon" aria-hidden="true"><i class="' . Text::esc($custom['value']) . ' pf-ic-c"></i>';
+
+            if ($second !== null) {
+                $classes[] = 'pf-ico-two';
+                $html     .= '<i class="' . Text::esc($second['value']) . ' pf-ic-o"></i>';
+            }
+
+            $html .= '</span>';
+        } else {
+            $classes[] = 'pf-ico-img';
+            $style[]   = '--pf-img-c:url("' . $custom['value'] . '")';
+            $svg       = $custom['svg'];
+
+            if ($second !== null) {
+                $classes[] = 'pf-ico-two';
+                $style[]   = '--pf-img-o:url("' . $second['value'] . '")';
+                $svg       = $svg && $second['svg'];
+            }
+
+            if ($svg) {
+                $classes[] = 'pf-ico-mask';
+            }
+        }
+
+        if ($this->choice($o['iconpos'] ?? null, self::ICON_POSITIONS, (string) $this->d['iconpos'], 'iconpos', $out) === 'start') {
+            $classes[] = 'pf-icopos-start';
+        }
+
+        if (!$this->flag($o, 'rotate', (bool) $this->d['rotate'], $out)) {
+            $classes[] = 'pf-norot';
+        }
+
+        return ['classes' => $classes, 'style' => $style, 'html' => $html];
+    }
+
+    /**
+     * A custom icon value: FontAwesome classes, or `img:images/...` pointing into the media folder.
+     *
+     * @return array{type: string, value: string, svg: bool}|null  null when the value is not allowed
+     */
+    private function customIcon(string $v): ?array
+    {
+        $v = trim($v);
+
+        if (strncasecmp($v, 'img:', 4) === 0) {
+            $path = trim(explode('?', explode('#', substr($v, 4))[0])[0]);
+
+            if (!preg_match('~^images/[A-Za-z0-9_ ./-]+\.(svg|png|webp|jpe?g|gif|avif)$~i', $path) || strpos($path, '..') !== false) {
+                return null;
+            }
+
+            $url = (string) $this->d['media_base'] . implode('/', array_map('rawurlencode', explode('/', $path)));
+
+            return ['type' => 'img', 'value' => $url, 'svg' => strtolower(substr($path, -4)) === '.svg'];
+        }
+
+        $v = strtolower(preg_replace('/\s+/', ' ', $v) ?? '');
+
+        if (\strlen($v) > 80 || !preg_match('/^fa[a-z0-9-]*(?: [a-z0-9-]+)*$/', $v)) {
+            return null;
+        }
+
+        return ['type' => 'fa', 'value' => $v, 'svg' => false];
+    }
+
+    /** A scroll offset in pixels (0 to 500) as a CSS length, or '' when none is set or it isn't allowed. */
+    private function offset($value, string &$out): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        if (\is_string($value) && preg_match('/^\d{1,3}$/', $value) && (int) $value <= 500) {
+            return (int) $value . 'px';
+        }
+
+        $out .= $this->note('BAD_VALUE', ['offset', \is_string($value) ? $value : '']);
+
+        return '';
     }
 
     /**
@@ -751,13 +927,13 @@ final class Renderer
         $useRegion = \count($c->items) <= 6;
 
         foreach ($c->items as $i => $item) {
-            $html .= $this->item($item, $ids[$i], $level, isset($open[$i]), $useRegion, $look);
+            $html .= $this->item($item, $ids[$i], $level, isset($open[$i]), $useRegion, $look, $bits['icon']);
         }
 
         return $html . '</div>';
     }
 
-    private function item(Item $item, string $id, int $level, bool $isOpen, bool $region, string $look): string
+    private function item(Item $item, string $id, int $level, bool $isOpen, bool $region, string $look, string $icon): string
     {
         $btn  = $id . '-btn';
         $title = $item->title !== '' ? $item->title : Text::esc('Untitled');
@@ -774,7 +950,7 @@ final class Renderer
         $html .= '<h' . $level . ' class="pf-head">'
             . '<button type="button" class="pf-btn" id="' . Text::esc($btn) . '" aria-expanded="' . ($isOpen ? 'true' : 'false') . '"'
             . ' aria-controls="' . Text::esc($id) . '">'
-            . '<span class="pf-title">' . $title . '</span>' . $this->badge($item) . '<span class="pf-icon" aria-hidden="true"></span></button></h' . $level . '>';
+            . '<span class="pf-title">' . $title . '</span>' . $this->badge($item) . $icon . '</button></h' . $level . '>';
         $html .= '<div class="pf-body" id="' . Text::esc($id) . '"' . ($region ? ' role="region" aria-labelledby="' . Text::esc($btn) . '"' : '')
             . ($isOpen ? '' : ' hidden') . '><div class="pf-inner">'
             . $this->parts($item->parts, 'html', $look) . '</div></div>';
@@ -867,7 +1043,7 @@ final class Renderer
             $html .= '<button type="button" role="tab" class="pf-tab' . ($isOn ? ' pf-active' : '') . ($extra !== '' ? ' ' . Text::esc($extra) : '') . '"'
                 . ' id="' . Text::esc($id) . '-btn" aria-selected="' . ($isOn ? 'true' : 'false') . '" aria-controls="' . Text::esc($id) . '"'
                 . ' tabindex="0"' . ($wayfin[1] ? ' data-wayfin-heed="' . Text::esc(trim(Text::plain($item->title)) ?: 'Untitled') . '"' : '') . $st . '>'
-                . '<span class="pf-title">' . $title . '</span>' . $this->badge($item) . '<span class="pf-icon" aria-hidden="true"></span></button>';
+                . '<span class="pf-title">' . $title . '</span>' . $this->badge($item) . $bits['icon'] . '</button>';
 
             $panes .= '<div class="pf-pane' . ($isOn ? ' pf-active' : '') . ($extra !== '' ? ' ' . Text::esc($extra) : '') . '" id="' . Text::esc($id) . '"'
                 . ' role="tabpanel" aria-labelledby="' . Text::esc($id) . '-btn"' . ($isOn ? '' : ' hidden') . $st . '>'
@@ -985,12 +1161,7 @@ final class Renderer
             return strtolower($value);
         }
 
-        // icon=fa-... and icon=img:... arrive in 0.8.
-        if ($option === 'icon' && \is_string($value) && (strncmp($value, 'fa', 2) === 0 || strncmp($value, 'img:', 4) === 0)) {
-            $out .= $this->note('NOT_YET', ['icon=' . $value]);
-        } else {
-            $out .= $this->note('BAD_VALUE', [$option, \is_string($value) ? $value : '']);
-        }
+        $out .= $this->note('BAD_VALUE', [$option, \is_string($value) ? $value : '']);
 
         return \in_array($default, $allowed, true) ? $default : $allowed[0];
     }

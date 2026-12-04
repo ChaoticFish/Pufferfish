@@ -1,4 +1,4 @@
-/*! Pufferfish 0.7.2 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.8.0 | Chaotic Fish Design | GPL-2.0-or-later */
 /* Self-contained: no Bootstrap CSS or JS needed. Colors follow the site theme through Bootstrap's --bs-* variables when they exist and fall back to plain values when they don't. */
 
 /*=== Tokens ===*/
@@ -67,6 +67,29 @@
 .pf-ico-plus .pf-icon::before{background:linear-gradient(currentcolor,currentcolor) center/100% 2px no-repeat,linear-gradient(currentcolor,currentcolor) center/2px 100% no-repeat;}
 .pf-ico-plus .pf-btn[aria-expanded=true] .pf-icon::before{background-size:100% 2px,2px 0;transform:rotate(180deg);}
 .pf-ico-none .pf-icon{display:none;}
+/*=== Stage 8: fish icon, FontAwesome and image icons, icon position, rotate, scroll offset ===*/
+.pf-ico-fish .pf-icon{height:1.1rem;width:1.1rem;}
+.pf-ico-fish .pf-icon::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M22 12c-3-5-8-7-13-5L5 4v4L2 12l3 4v4l4-3c5 2 10 0 13-5zM17 10.5a1 1 0 1 0 .01 0z'/%3E%3C/svg%3E") center/contain no-repeat;background:currentcolor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M22 12c-3-5-8-7-13-5L5 4v4L2 12l3 4v4l4-3c5 2 10 0 13-5zM17 10.5a1 1 0 1 0 .01 0z'/%3E%3C/svg%3E") center/contain no-repeat;}
+.pf-ico-fish .pf-btn[aria-expanded=true] .pf-icon::before{transform:rotate(-40deg);}
+.pf-ico-fa .pf-icon{height:auto;line-height:1;width:auto;}
+.pf-ico-fa .pf-icon::before{display:none;}
+.pf-ico-fa .pf-icon i{display:block;transition:transform var(--pf-speed) ease;}
+.pf-ico-fa:not(.pf-ico-two) .pf-btn[aria-expanded=true] .pf-icon i{transform:rotate(180deg);}
+.pf-ico-fa.pf-ico-two .pf-ic-o,.pf-ico-fa.pf-ico-two .pf-btn[aria-expanded=true] .pf-ic-c{display:none;}
+.pf-ico-fa.pf-ico-two .pf-btn[aria-expanded=true] .pf-ic-o{display:block;}
+.pf-ico-img .pf-icon{height:1.1rem;width:1.1rem;}
+.pf-ico-img .pf-icon::before{background:center/contain no-repeat var(--pf-img-c);}
+.pf-ico-img.pf-ico-mask .pf-icon::before{-webkit-mask:center/contain no-repeat var(--pf-img-c);background:currentcolor;mask:center/contain no-repeat var(--pf-img-c);}
+.pf-ico-img:not(.pf-ico-two) .pf-btn[aria-expanded=true] .pf-icon::before{transform:rotate(180deg);}
+.pf-ico-img:not(.pf-ico-mask).pf-ico-two .pf-btn[aria-expanded=true] .pf-icon::before{background-image:var(--pf-img-o);}
+.pf-ico-img.pf-ico-mask.pf-ico-two .pf-btn[aria-expanded=true] .pf-icon::before{-webkit-mask-image:var(--pf-img-o);mask-image:var(--pf-img-o);}
+.pf-norot.pf-ico-chevron .pf-btn[aria-expanded=true] .pf-icon::before{transform:rotate(45deg) translate(-15%,-15%);}
+.pf-norot.pf-ico-caret .pf-btn[aria-expanded=true] .pf-icon::before,.pf-norot.pf-ico-fish .pf-btn[aria-expanded=true] .pf-icon::before,.pf-norot.pf-ico-img .pf-btn[aria-expanded=true] .pf-icon::before,.pf-norot.pf-ico-plus .pf-btn[aria-expanded=true] .pf-icon::before{transform:none;}
+.pf-norot.pf-ico-fa .pf-btn[aria-expanded=true] .pf-icon i{transform:none;}
+.pf-icopos-start .pf-icon{order:-1;}
+.pf-icopos-start .pf-head>.pf-link,.pf-icopos-start .pf-head>.wf-copy{right:var(--pf-pad-x);}
+.pf-icopos-start .pf-head.pf-has-link>.wf-copy{right:calc(var(--pf-pad-x) + 2rem);}
+:where(.pf,.pf-head,.pf-btn,.pf-tab,.pf-body,.pf-pane){scroll-margin-top:var(--pf-offset,0px);}
 
 /*=== Look: Boxed (Dark is Boxed on a dark surface) ===*/
 :where(.pf-look-boxed,.pf-look-dark){border:1px solid var(--pf-border);border-radius:var(--pf-radius);overflow:hidden;}

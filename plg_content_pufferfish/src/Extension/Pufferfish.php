@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.7.2
+ * @version     0.8.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -19,6 +19,7 @@ use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text as T;
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseAwareInterface;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Event\SubscriberInterface;
@@ -127,6 +128,10 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
                 $this->loadAssets();
             }
 
+            if ($renderer->usedFa) {
+                $this->loadFontAwesome();
+            }
+
             return;
         }
 
@@ -157,6 +162,14 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
                 'anim'    => $this->effectParam((string) $p->get('anim', 'slide'), 'slide'),
                 'tabs_anim' => $this->effectParam((string) $p->get('tabs_anim', 'snap'), 'snap'),
                 'icon'    => (string) $p->get('icon', 'chevron'),
+                'iconpos' => $p->get('iconpos', 'end') === 'start' ? 'start' : 'end',
+                'rotate'  => (bool) $p->get('rotate', 1),
+                'fa_closed'  => (string) $p->get('fa_closed', ''),
+                'fa_open'    => (string) $p->get('fa_open', ''),
+                'img_closed' => (string) $p->get('img_closed', ''),
+                'img_open'   => (string) $p->get('img_open', ''),
+                'media_base' => Uri::root(true) . '/',
+                'source_fields' => (string) $p->get('source_fields', ''),
                 'remember'      => (bool) $p->get('remember', 0),
                 'remember_days' => (int) $p->get('remember_days', 30),
                 'controls'      => (bool) $p->get('controls', 0),
@@ -205,6 +218,27 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
         return $v !== '' ? mb_substr($v, 0, 40) : Text::_($key);
     }
 
+    /**
+     * FontAwesome for icon=\"fa-...\" markers, only when the settings ask Pufferfish to bring it (VERIFY on the live site:
+     * the asset name differs between Joomla versions, so the first one that exists is used).
+     */
+    private function loadFontAwesome(): void
+    {
+        if ($this->params->get('fa_load', 'template') !== 'joomla') {
+            return;
+        }
+
+        $wa = $this->getApplication()->getDocument()->getWebAssetManager();
+
+        foreach (['joomla-fontawesome', 'fontawesome'] as $name) {
+            if ($wa->assetExists('style', $name)) {
+                $wa->useStyle($name);
+
+                return;
+            }
+        }
+    }
+
     private function loadAssets(): void
     {
         if ($this->assetsLoaded) {
@@ -227,6 +261,12 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
         if ($accent !== '') {
             $css .= ':where(.pf){--pf-accent:' . $accent . '}';
+        }
+
+        $offset = (int) $this->params->get('offset', 0);
+
+        if ($offset > 0 && $offset <= 500) {
+            $css .= ':where(.pf){--pf-offset:' . $offset . 'px}';
         }
 
         $custom = trim(str_replace('<', '', (string) $this->params->get('custom_css', '')));
