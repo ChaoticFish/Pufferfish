@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.8.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.9.1 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -11,12 +11,32 @@ const KEY = 'PLG_EDITORS-XTD_PUFFERFISH_JS_';
 const OPTS = (window.Joomla && Joomla.getOptions('plg_editors_xtd_pufferfish')) || {};
 
 const EN = {
-  TITLE: 'Insert accordion or tabs',
+  TITLE: 'Insert accordion, tabs, or tooltip',
   CLOSE: 'Close',
-  INTRO: 'Choose accordion or tabs, list the sections, set any options. Insert writes the tags with placeholder text for you to replace.',
+  INTRO: 'Choose accordion, tabs, or tooltip, then set the options. Accordions and tabs get placeholder text for you to replace.',
   TYPE: 'What to insert',
   TYPE_ACCORDION: 'Accordion',
   TYPE_TABS: 'Tabs',
+  TYPE_TIP: 'Tooltip',
+  SEC_TIP: 'Tooltip',
+  TIP_WORD: 'Word or phrase',
+  TIP_WORD_HINT: 'What visitors hover over, focus, or tap.',
+  TIP_TEXT: 'Tip text',
+  TIP_TEXT_HINT: 'Plain text. You can use <em>, <strong>, and <a href=...>. A link makes it a click-to-open tip.',
+  TIP_FROM: 'Or take the text from an article',
+  TIP_FROM_HINT: 'An id, alias, or category-alias/article-alias, then optionally : and a field, such as glossary/rto:excerpt. Leave the tip text empty.',
+  TIP_POS: 'Opens on',
+  TIP_POS_TOP: 'Above the word',
+  TIP_POS_BOTTOM: 'Below the word',
+  TIP_POS_START: 'Before the word (left)',
+  TIP_POS_END: 'After the word (right)',
+  TIP_CLICK: 'Open on click only, not on hover',
+  TIP_CLICK_HINT: 'The word becomes a button that opens on click, Enter, or Space. A tip with a link does this on its own.',
+  ERR_TIPWORD: 'Give it a word or phrase, without { or }.',
+  ERR_TIPTEXT: "The text can't contain { or }.",
+  ERR_TIPFROM: 'Use an id, alias, or category-alias/article-alias, then optionally : and fields.',
+  ERR_TIPBOTH: 'Use the tip text or an article, not both. Nothing is inserted until one is empty.',
+  TIP_FIRST: 'Type the word and its tip text (or an article) first.',
   SEC_PANELS: 'Sections',
   SEC_BLOCK: 'Block',
   SEC_STYLE: 'Style',
@@ -228,10 +248,46 @@ export const defaultState = (type = 'accordion') => ({
   look: '',
   panels: [1, 2, 3].map((n) => ({ title: t('SECTION_DEFAULT').replace('%d', String(n)), id: '', accent: '', badge: '', from: '', open: false })),
   opts: defaultOpts(),
+  tip: { word: '', text: '', from: '', look: '', pos: '', click: false, accent: '', class: '' },
 });
 
 /** The tags for a state: { text, html, errors }. errors maps a field key to true. */
+const TIP_POS = ['top', 'bottom', 'start', 'end'];
+
+/** The {tip} tag for a tooltip state: { text, html, errors }. Empty text until there is a word and some text (or an article). */
+export function buildTip(state) {
+  const o = state.tip || {};
+  const errors = {};
+  const word = String(o.word || '').replace(/\s+/g, ' ').trim();
+  const text = String(o.text || '').replace(/\s+/g, ' ').trim();
+  const from = cleanPanelFrom(o.from);
+  if (word && /[{}]/.test(word)) errors.tipword = true;
+  if (/[{}]/.test(text)) errors.tiptext = true;
+  if (from === null) errors.tipfrom = true;
+  if (text && from) errors.tipboth = true;
+
+  const opts = [];
+  if (TIP_POS.includes(o.pos)) opts.push(`pos=${o.pos}`);
+  if (o.click) opts.push('click');
+  if (LOOKS.includes(o.look)) opts.push(`look=${o.look}`);
+  const accent = String(o.accent || '').trim();
+  if (accent) { if (accentOk(accent)) opts.push(`accent=${accent.toLowerCase()}`); else errors.accent = true; }
+  const cls = String(o.class || '').trim().replace(/\s+/g, ' ');
+  if (cls) { if (cls.split(' ').every((c) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(c))) opts.push(`class=${quote(cls)}`); else errors.class = true; }
+
+  const none = { text: '', html: '', errors };
+  if (!word || errors.tipword || errors.tiptext || errors.tipfrom || errors.tipboth || (!text && !from)) return none;
+
+  const w = word.replace(/\|/g, '\\|');
+  const tag = from
+    ? `{tip ${w}|from=${from}${opts.length ? `,${opts.join(',')}` : ''}}`
+    : `{tip ${w}|${text.replace(/\|/g, '\\|')}${opts.length ? `|${opts.join(',')}` : ''}}`;
+
+  return { text: tag, html: esc(tag), errors };
+}
+
 export function buildTag(state) {
+  if (state.type === 'tip') return buildTip(state);
   const tabs = state.type === 'tabs';
   const kind = tabs ? 'tabs' : 'accordion';
   const item = tabs ? 'tab' : 'panel';
@@ -487,13 +543,13 @@ function openDialog() {
     const check = () => el('input', { type: 'checkbox', class: 'form-check-input', id: nextId('cb') });
 
     // ---- type ----
-    const typeRadios = ['accordion', 'tabs'].map((v) => {
+    const typeRadios = ['accordion', 'tabs', 'tip'].map((v) => {
       const id = nextId('type');
       return { v, id, input: el('input', { type: 'radio', class: 'form-check-input', name: `${P}-type`, id, value: v, checked: v === 'accordion' }) };
     });
     const typeBox = el('div', { class: `${P}-field` },
       el('div', { class: `${P}-types`, role: 'radiogroup', 'aria-label': t('TYPE') },
-        typeRadios.map((r) => el('label', { for: r.id }, r.input, t(r.v === 'tabs' ? 'TYPE_TABS' : 'TYPE_ACCORDION')))));
+        typeRadios.map((r) => el('label', { for: r.id }, r.input, t({ tabs: 'TYPE_TABS', tip: 'TYPE_TIP' }[r.v] || 'TYPE_ACCORDION')))));
 
     // ---- panel list builder ----
     const list = el('ol', { class: `${P}-pl-list`, 'aria-label': t('SEC_PANELS') });
@@ -600,11 +656,44 @@ function openDialog() {
       optField('order', t('ORDER'), orderSel),
       optField('limit', t('LIMIT'), limitIn)));
 
+    // ---- tooltip ----
+    const tipFields = []; // { key, control, err, bool }
+    const tipField = (key, label, control, { hint = '', wide = false, bool = false } = {}) => {
+      const err = el('p', { class: `${P}-err`, hidden: true });
+      const wrap = el('div', { class: `${P}-field${bool ? ` ${P}-check` : ''}${wide ? ` ${P}-wide` : ''}` },
+        bool ? control : null,
+        el('label', { for: control.id, text: label }),
+        bool ? null : control,
+        hint ? el('p', { class: `${P}-hint`, text: hint }) : null,
+        err);
+      tipFields.push({ key, control, err, bool });
+      return wrap;
+    };
+    const tipWordIn = text();
+    const tipTextIn = el('textarea', { class: 'form-control form-control-sm', id: nextId('in'), rows: '2', autocomplete: 'off' });
+    const tipFromIn = text({ placeholder: 'glossary/rto:excerpt' });
+    const tipLookSel = select([['', siteLabel('')], ...LOOKS.map((l) => [l, l])]);
+    const tipPosSel = select([['', siteLabel('')], ['top', t('TIP_POS_TOP')], ['bottom', t('TIP_POS_BOTTOM')], ['start', t('TIP_POS_START')], ['end', t('TIP_POS_END')]]);
+    const tipClickCb = check();
+    const tipAccentIn = text({ list: pAccent.getAttribute('list'), placeholder: D.accent || '' });
+    const tipClassIn = text();
+    const tip = section(t('SEC_TIP'), true, el('div', { class: `${P}-grid` },
+      tipField('word', t('TIP_WORD'), tipWordIn, { hint: t('TIP_WORD_HINT'), wide: true }),
+      tipField('text', t('TIP_TEXT'), tipTextIn, { hint: t('TIP_TEXT_HINT'), wide: true }),
+      tipField('from', t('TIP_FROM'), tipFromIn, { hint: t('TIP_FROM_HINT'), wide: true }),
+      tipField('look', t('LOOK'), tipLookSel),
+      tipField('pos', t('TIP_POS'), tipPosSel),
+      tipField('accent', t('ACCENT'), tipAccentIn, { hint: t('ACCENT_HINT') }),
+      tipField('class', t('CLASS'), tipClassIn, { hint: t('CLASS_HINT') }),
+      tipField('click', t('TIP_CLICK'), tipClickCb, { bool: true, hint: t('TIP_CLICK_HINT'), wide: true })));
+
     // Site defaults shown as the empty choice's label (rule 16).
     const tabsMode = () => state.type === 'tabs';
     const setSiteLabels = () => {
       const set = (sel, v) => { sel.options[0].textContent = siteLabel(v); };
       set(lookSel, tabsMode() ? D.tabsLook : D.look);
+      set(tipLookSel, D.tipLook);
+      set(tipPosSel, D.tipPos || 'top');
       set(modeSel, D.mode);
       set(hSel, D.heading ? `h${D.heading}` : '');
       set(densSel, D.density);
@@ -645,7 +734,7 @@ function openDialog() {
       el('div', { class: `${P}-body` },
         el('p', { class: `${P}-hint`, text: t('INTRO') }),
         OPTS.pluginEnabled === false ? el('p', { class: `${P}-hint ${P}-note`, text: t('PLUGIN_OFF') }) : null,
-        typeBox, panels.box, block.box, style.box, behavior.box, articles.box),
+        typeBox, panels.box, block.box, style.box, behavior.box, articles.box, tip.box),
       el('div', { class: `${P}-tagbox` },
         el('div', { class: `${P}-tagbar` }, el('span', { class: `${P}-hint`, text: t('YOUR_TAG') }), copyBtn),
         tagPre, copyMsg, live),
@@ -682,7 +771,17 @@ function openDialog() {
 
     const refresh = () => {
       const tag = buildTag(state);
-      tagPre.textContent = tag.text || t('ADD_FIRST');
+      const isTip = state.type === 'tip';
+      [panels.box, block.box, style.box, behavior.box, articles.box].forEach((b) => { b.hidden = isTip; });
+      tip.box.hidden = !isTip;
+      const tipErr = { word: tag.errors.tipword && 'ERR_TIPWORD', text: (tag.errors.tiptext && 'ERR_TIPTEXT') || (tag.errors.tipboth && 'ERR_TIPBOTH'), from: tag.errors.tipfrom && 'ERR_TIPFROM', accent: tag.errors.accent && 'ERR_ACCENT', class: tag.errors.class && 'ERR_CLASS' };
+      tipFields.forEach((f) => {
+        const msg = isTip && tipErr[f.key];
+        f.control.classList.toggle('is-invalid', !!msg);
+        f.err.hidden = !msg;
+        f.err.textContent = msg ? t(msg) : '';
+      });
+      tagPre.textContent = tag.text || t(isTip ? 'TIP_FIRST' : 'ADD_FIRST');
       insertBtn.disabled = !tag.text;
       copyBtn.disabled = !tag.text;
 
@@ -784,11 +883,20 @@ function openDialog() {
     pTitle.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitPanel(); } });
 
     // ---- other inputs ----
+    const tipInput = (e) => {
+      const f = tipFields.find((x) => x.control === e.target);
+      if (!f) return false;
+      state.tip[f.key] = f.bool ? f.control.checked : f.control.value;
+      refresh();
+      return true;
+    };
     dialog.addEventListener('input', (e) => {
+      if (tipInput(e)) return;
       const f = fields.find((x) => x.input === e.target);
       if (f) { state.opts[f.key] = f.read(); refresh(); } else if (e.target === nameIn) { state.name = nameIn.value; refresh(); }
     });
     dialog.addEventListener('change', (e) => {
+      if (tipInput(e)) return;
       const f = fields.find((x) => x.input === e.target);
       if (f) { state.opts[f.key] = f.read(); refresh(); return; }
       if (e.target === lookSel) { state.look = lookSel.value; refresh(); return; }
@@ -826,7 +934,8 @@ function openDialog() {
 
     const resetAll = () => {
       const fresh = defaultState('accordion');
-      state.type = fresh.type; state.name = ''; state.look = ''; state.panels = fresh.panels; state.opts = fresh.opts;
+      state.type = fresh.type; state.name = ''; state.look = ''; state.panels = fresh.panels; state.opts = fresh.opts; state.tip = fresh.tip;
+      tipFields.forEach((f) => { if (f.bool) f.control.checked = false; else f.control.value = ''; });
       typeRadios.forEach((r) => { r.input.checked = r.v === 'accordion'; });
       nameIn.value = ''; lookSel.value = '';
       fields.forEach((f) => f.sync());

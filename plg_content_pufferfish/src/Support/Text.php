@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.8.0
+ * @version     0.9.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -98,6 +98,112 @@ final class Text
         }
 
         return trim($out);
+    }
+
+    /** Tags a tooltip's text may keep. Links keep href only. */
+    private const TIP_TAGS = ['em', 'strong', 'b', 'i', 'a'];
+
+    /**
+     * A tooltip's text as safe HTML: plain text plus em, strong, b, i and a (href only, and only a web, mail, phone, same-page or
+     * relative address). Input is entity-decoded text that may contain those tags. Anything else is dropped, a link with an
+     * unsafe address keeps its words but loses the link. Returns [html, hasLink].
+     *
+     * @return array{0: string, 1: bool}
+     */
+    public static function tipHtml(string $decoded): array
+    {
+        $parts = preg_split('~(</?[a-z][a-z0-9]*(?:\s[^<>]*)?/?>)~i', $decoded, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $out   = '';
+        $open  = [];
+        $link  = false;
+
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0) {
+                $out .= self::esc($part);
+                continue;
+            }
+
+            if (!preg_match('~^<(/?)([a-z][a-z0-9]*)~i', $part, $m)) {
+                continue;
+            }
+
+            $tag = strtolower($m[2]);
+
+            if (!\in_array($tag, self::TIP_TAGS, true)) {
+                if ($tag === 'br' || $tag === 'p') {
+                    $out .= ' ';
+                }
+
+                continue;
+            }
+
+            if ($m[1] === '/') {
+                if (array_search($tag, $open, true) !== false) {
+                    while (($top = array_pop($open)) !== null) {
+                        $out .= $top === 'a-skip' ? '' : '</' . $top . '>';
+
+                        if ($top === $tag) {
+                            break;
+                        }
+                    }
+                } elseif ($tag === 'a' && array_search('a-skip', $open, true) !== false) {
+                    while (($top = array_pop($open)) !== null) {
+                        $out .= $top === 'a-skip' ? '' : '</' . $top . '>';
+
+                        if ($top === 'a-skip') {
+                            break;
+                        }
+                    }
+                }
+
+                continue;
+            }
+
+            if ($tag === 'a') {
+                $href = self::safeHref($part);
+
+                if ($href === null || array_search('a', $open, true) !== false) {
+                    $open[] = 'a-skip';
+                    continue;
+                }
+
+                $link   = true;
+                $open[] = 'a';
+                $out   .= '<a href="' . self::esc($href) . '">';
+                continue;
+            }
+
+            $open[] = $tag;
+            $out   .= '<' . $tag . '>';
+        }
+
+        while (($top = array_pop($open)) !== null) {
+            $out .= $top === 'a-skip' ? '' : '</' . $top . '>';
+        }
+
+        return [trim($out), $link];
+    }
+
+    /** The href of an <a ...> tag if it is a safe address, else null. */
+    private static function safeHref(string $tag): ?string
+    {
+        if (!preg_match('~\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))~i', $tag, $m)) {
+            return null;
+        }
+
+        $v = ($m[1] ?? '') !== '' ? $m[1] : (($m[2] ?? '') !== '' ? $m[2] : ($m[3] ?? ''));
+        $v = trim(html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $c = preg_replace('/[\x00-\x20\x7f]+/', '', $v) ?? '';
+
+        if ($c === '') {
+            return null;
+        }
+
+        if (preg_match('~^([a-z][a-z0-9+.-]*):~i', $c, $s)) {
+            return \in_array(strtolower($s[1]), ['http', 'https', 'mailto', 'tel'], true) ? $v : null;
+        }
+
+        return $v;
     }
 
     /** A lowercase, URL-safe id fragment from text. */

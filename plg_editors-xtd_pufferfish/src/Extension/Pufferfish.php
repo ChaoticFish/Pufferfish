@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.8.0
+ * @version     0.9.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -39,7 +39,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
 
     /** Strings the script reads with Joomla.Text._() (English fallbacks live in the script). Kept in step with the language file by tests. */
     public const JS_STRINGS = [
-        'TITLE', 'CLOSE', 'INTRO', 'TYPE', 'TYPE_ACCORDION', 'TYPE_TABS', 'SEC_PANELS', 'SEC_BLOCK', 'SEC_STYLE',
+        'TITLE', 'CLOSE', 'INTRO', 'TYPE', 'TYPE_ACCORDION', 'TYPE_TABS', 'TYPE_TIP', 'SEC_TIP', 'TIP_WORD', 'TIP_WORD_HINT', 'TIP_TEXT', 'TIP_TEXT_HINT', 'TIP_FROM', 'TIP_FROM_HINT', 'TIP_POS', 'TIP_POS_TOP', 'TIP_POS_BOTTOM', 'TIP_POS_START', 'TIP_POS_END', 'TIP_CLICK', 'TIP_CLICK_HINT', 'ERR_TIPWORD', 'ERR_TIPTEXT', 'ERR_TIPFROM', 'ERR_TIPBOTH', 'TIP_FIRST', 'SEC_PANELS', 'SEC_BLOCK', 'SEC_STYLE',
         'SEC_BEHAVIOR', 'SECTION_DEFAULT', 'PANEL_TITLE', 'TAB_TITLE', 'TITLE_HINT', 'PANEL_ID', 'PANEL_ID_HINT',
         'PANEL_ACCENT', 'PANEL_OPEN', 'ADD_PANEL', 'ADD_TAB', 'UPDATE_PANEL', 'UPDATE_TAB', 'CANCEL_EDIT', 'EDIT',
         'REMOVE', 'MOVE_UP', 'MOVE_DOWN', 'OPEN_MARK', 'LIST_EMPTY', 'NAME', 'NAME_HINT', 'LOOK', 'SITE_DEFAULT',
@@ -74,7 +74,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         $wa->registerAndUseScript(
             'editor-button.pufferfish-insert',
             'media/plg_editors_xtd_pufferfish/js/insert.min.js',
-            ['version' => '0.8.0'],
+            ['version' => '0.9.1'],
             ['type' => 'module'],
             ['editors']
         );
@@ -141,6 +141,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
                 'align'    => 'align',
                 'anim'     => 'anim',
                 'tabsAnim' => 'tabs_anim',
+                'tipLook'  => 'tip_look',
+                'tipPos'   => 'tip_pos',
             ] as $key => $param
         ) {
             $out[$key] = (string) $p->get($param, '');

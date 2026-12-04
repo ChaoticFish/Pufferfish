@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.8.0</version>
+	<version>0.9.1</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -127,7 +127,22 @@
 				</field>
 			</fieldset>
 			<fieldset name="tooltips" label="PLG_CONTENT_PUFFERFISH_FIELDSET_TOOLTIPS">
-				<field name="tooltips_note" type="note" label="PLG_CONTENT_PUFFERFISH_FIELD_TIPSNOTE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_TIPSNOTE_DESC"/>
+				<field name="tip_look" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_TIPLOOK_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_TIPLOOK_DESC" default="boxed">
+					<option value="boxed">PLG_CONTENT_PUFFERFISH_LOOK_BOXED</option>
+					<option value="simple">PLG_CONTENT_PUFFERFISH_LOOK_SIMPLE</option>
+					<option value="line">PLG_CONTENT_PUFFERFISH_LOOK_LINE</option>
+					<option value="cards">PLG_CONTENT_PUFFERFISH_LOOK_CARDS</option>
+					<option value="pills">PLG_CONTENT_PUFFERFISH_LOOK_PILLS</option>
+					<option value="chaos">PLG_CONTENT_PUFFERFISH_LOOK_CHAOS</option>
+					<option value="dark">PLG_CONTENT_PUFFERFISH_LOOK_DARK</option>
+					<option value="bare">PLG_CONTENT_PUFFERFISH_LOOK_BARE</option>
+				</field>
+				<field name="tip_pos" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_TIPPOS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_TIPPOS_DESC" default="top">
+					<option value="top">PLG_CONTENT_PUFFERFISH_TIPPOS_TOP</option>
+					<option value="bottom">PLG_CONTENT_PUFFERFISH_TIPPOS_BOTTOM</option>
+					<option value="start">PLG_CONTENT_PUFFERFISH_TIPPOS_START</option>
+					<option value="end">PLG_CONTENT_PUFFERFISH_TIPPOS_END</option>
+				</field>
 			</fieldset>
 			<fieldset name="behavior" label="PLG_CONTENT_PUFFERFISH_FIELDSET_BEHAVIOR">
 				<field name="remember" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_REMEMBER_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_REMEMBER_DESC" default="0" layout="joomla.form.field.radio.switcher">

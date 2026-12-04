@@ -1,4 +1,4 @@
-/*! Pufferfish 0.8.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.9.1 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -801,7 +801,211 @@
     setTimeout(() => el.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' }), reduce.matches ? 0 : 260);
   };
 
-  window.Pufferfish = { version: '0.8.0', init, open, close, toggle };
+  /*=== Tips: tooltips (hover and focus) and toggletips (a button; click, Enter or Space) ===*/
+  const GAP = 8;
+  const MARGIN = 8;
+  const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+
+  let tipOpen = null;
+  let lastInput = 'mouse';
+
+  const tipOf = (el) => {
+    const w = el && el.closest ? el.closest('.pf-tipw[data-pf-tip]') : null;
+    if (!w) return null;
+    if (!w.pfTip) {
+      w.pfTip = {
+        w,
+        kind: w.getAttribute('data-pf-tip'),
+        trigger: w.querySelector(':scope > .pf-tipt'),
+        bubble: w.querySelector(':scope > .pf-tip'),
+        live: w.querySelector(':scope > .pf-live'),
+        timer: 0,
+        shown: false,
+      };
+    }
+    return w.pfTip.trigger && w.pfTip.bubble ? w.pfTip : null;
+  };
+
+  const tipEvent = (t, name) => t.w.dispatchEvent(new CustomEvent(`pufferfish:${name}`, { bubbles: true, detail: { id: t.bubble.id, kind: t.kind, word: t.trigger.textContent } }));
+
+  /** Put the bubble beside the word: the side asked for, flipped when it won't fit, then nudged back inside the window. */
+  const placeTip = (t) => {
+    const b = t.bubble;
+    b.style.visibility = 'hidden';
+    b.style.left = '0px';
+    b.style.top = '0px';
+    const bw = b.offsetWidth;
+    const bh = b.offsetHeight;
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    const rtl = getComputedStyle(t.trigger).direction === 'rtl';
+    let pos = ((t.w.className.match(/\bpf-tp-(top|bottom|start|end)\b/) || [])[1]) || 'top';
+    if (pos === 'start') pos = rtl ? 'right' : 'left';
+    else if (pos === 'end') pos = rtl ? 'left' : 'right';
+
+    // A word that wraps onto two lines has two boxes: the bubble goes by the first for top and sides, the last for bottom.
+    const rects = t.trigger.getClientRects();
+    if (!rects.length) {
+      hideTip(t, false);
+      return;
+    }
+    const first = rects[0];
+    const last = rects[rects.length - 1];
+    const room = (side, r) => ({ top: r.top, bottom: vh - r.bottom, left: r.left, right: vw - r.right })[side];
+    const need = (side) => (side === 'top' || side === 'bottom' ? bh : bw) + GAP;
+    const pick = (side) => (side === 'bottom' ? last : first);
+    if (room(pos, pick(pos)) < need(pos) && room(OPPOSITE[pos], pick(OPPOSITE[pos])) >= need(pos)) pos = OPPOSITE[pos];
+
+    const r = pick(pos);
+    let x;
+    let y;
+    if (pos === 'top' || pos === 'bottom') {
+      x = r.left + r.width / 2 - bw / 2;
+      y = pos === 'top' ? r.top - bh - GAP : r.bottom + GAP;
+    } else {
+      y = r.top + r.height / 2 - bh / 2;
+      x = pos === 'left' ? r.left - bw - GAP : r.right + GAP;
+    }
+    x = Math.max(MARGIN, Math.min(x, vw - bw - MARGIN));
+    y = Math.max(MARGIN, Math.min(y, vh - bh - MARGIN));
+    b.style.left = `${Math.round(x)}px`;
+    b.style.top = `${Math.round(y)}px`;
+    b.style.visibility = '';
+    b.setAttribute('data-pf-side', pos);
+  };
+
+  const showTip = (t) => {
+    clearTimeout(t.timer);
+    if (t.shown) return;
+    if (tipOpen && tipOpen !== t) hideTip(tipOpen, false);
+    t.shown = true;
+    tipOpen = t;
+    t.bubble.hidden = false;
+    t.bubble.classList.add('pf-on');
+    t.w.classList.add('pf-tipopen');
+    if (t.kind === 'toggle') {
+      t.trigger.setAttribute('aria-expanded', 'true');
+      // The live region is filled a moment after the bubble shows, so a screen reader announces it as new.
+      setTimeout(() => {
+        if (t.shown && t.live) t.live.textContent = t.bubble.textContent;
+      }, 60);
+    }
+    placeTip(t);
+    tipEvent(t, 'tipopen');
+  };
+
+  const hideTip = (t, refocus) => {
+    clearTimeout(t.timer);
+    if (!t.shown) return;
+    t.shown = false;
+    if (tipOpen === t) tipOpen = null;
+    t.bubble.classList.remove('pf-on');
+    t.bubble.hidden = true;
+    t.bubble.style.left = '';
+    t.bubble.style.top = '';
+    t.w.classList.remove('pf-tipopen');
+    if (t.kind === 'toggle') {
+      t.trigger.setAttribute('aria-expanded', 'false');
+      if (t.live) t.live.textContent = '';
+    }
+    if (refocus) t.trigger.focus();
+    tipEvent(t, 'tipclose');
+  };
+
+  const laterHide = (t, ms) => {
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => hideTip(t, false), ms);
+  };
+
+  let tipFrame = 0;
+  const replaceTip = () => {
+    if (!tipOpen || tipFrame) return;
+    tipFrame = requestAnimationFrame(() => {
+      tipFrame = 0;
+      if (tipOpen) placeTip(tipOpen);
+    });
+  };
+
+  const tipsOn = () => {
+    document.addEventListener('pointerdown', (e) => {
+      lastInput = e.pointerType || 'mouse';
+      if (tipOpen && !tipOpen.w.contains(e.target)) hideTip(tipOpen, false);
+    }, true);
+
+    document.addEventListener('keydown', (e) => {
+      lastInput = 'keyboard';
+      if (e.key !== 'Escape' || !tipOpen) return;
+      const t = tipOpen;
+      // Esc closes it without moving focus, except a toggletip where focus is inside: that goes back to its button.
+      hideTip(t, t.kind === 'toggle' && t.w.contains(document.activeElement) && document.activeElement !== t.trigger);
+    });
+
+    // Hover opens a tooltip (not a toggletip); leaving starts a short timer, so the pointer can cross onto the bubble.
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const t = tipOf(e.target);
+      if (!t || t.kind !== 'tip') return;
+      clearTimeout(t.timer);
+      if (!t.shown) t.timer = setTimeout(() => showTip(t), 90);
+    });
+
+    document.addEventListener('pointerout', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const t = tipOf(e.target);
+      if (!t || t.kind !== 'tip') return;
+      if (e.relatedTarget && t.w.contains(e.relatedTarget)) return;
+      // Keyboard focus keeps it open: it stays until focus leaves, the visitor presses Esc, or the pointer has left and focus is elsewhere.
+      if (t.kbFocus && t.w.contains(document.activeElement)) return;
+      laterHide(t, 160);
+    });
+
+    document.addEventListener('focusin', (e) => {
+      const t = tipOf(e.target);
+      if (!t) {
+        if (tipOpen && tipOpen.kind === 'tip') hideTip(tipOpen, false);
+        return;
+      }
+      // A tap focuses the word too; the click that follows decides, so focus alone doesn't open it for touch.
+      if (t.kind === 'tip' && e.target === t.trigger && lastInput !== 'touch' && lastInput !== 'pen') {
+        t.kbFocus = lastInput === 'keyboard';
+        showTip(t);
+      }
+    });
+
+    document.addEventListener('focusout', (e) => {
+      const t = tipOf(e.target);
+      if (!t || (e.relatedTarget && t.w.contains(e.relatedTarget))) return;
+      // Leaving the word closes a tooltip; a toggletip closes when focus leaves its word and bubble.
+      if (t.kind === 'toggle' && !e.relatedTarget && lastInput !== 'keyboard') return;
+      t.kbFocus = false;
+      hideTip(t, false);
+    });
+
+    document.addEventListener('click', (e) => {
+      const t = tipOf(e.target);
+      if (!t || e.target.closest('.pf-tip a')) return;
+      if (e.target.closest('.pf-tip')) return;
+      if (t.kind === 'toggle') {
+        if (t.shown) hideTip(t, false);
+        else showTip(t);
+      } else if (lastInput === 'touch' || lastInput === 'pen') {
+        if (t.shown) hideTip(t, false);
+        else showTip(t);
+      }
+    });
+
+    window.addEventListener('scroll', replaceTip, { capture: true, passive: true });
+    window.addEventListener('resize', replaceTip, { passive: true });
+
+    // A panel that closes or a tab that changes can take the word away; drop the bubble when its word is gone.
+    const check = () => setTimeout(() => {
+      if (tipOpen && !tipOpen.trigger.getClientRects().length) hideTip(tipOpen, false);
+    }, 320);
+    document.addEventListener('pufferfish:close', check);
+    document.addEventListener('pufferfish:tab', check);
+  };
+
+  window.Pufferfish = { version: '0.9.1', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
 
   const boot = () => {
     init();
@@ -809,6 +1013,7 @@
     land();
     window.addEventListener('hashchange', arrive);
     document.addEventListener('wayfin:jump', jumped);
+    tipsOn();
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

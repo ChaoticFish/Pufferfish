@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.8.0
+ * @version     0.9.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -21,12 +21,16 @@ use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text;
 /**
  * Turns the parser's tree into HTML.
  *
+ * Tips ({tip word|text}) are replaced in every piece of text, inside blocks or not (see TipsTrait).
+ *
  * Modes:
  *  - html:  the interactive widgets (accordions and tabs)
  *  - plain: headings plus text, no widgets (Smart Search indexer, feeds, JSON, raw)
  */
 final class Renderer
 {
+    use TipsTrait;
+
     /** Looks that exist in this version. */
     public const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
 
@@ -163,6 +167,8 @@ final class Renderer
             'link_copied'    => 'Link copied',
             'wayfin'         => 'on',
             'wayfin_label'   => 'Sections',
+            'tip_look'       => 'boxed',
+            'tip_pos'        => 'top',
         ];
 
         // Older settings stored the slide animation as on or off.
@@ -190,7 +196,7 @@ final class Renderer
 
         foreach ($parts as $p) {
             if (\is_string($p)) {
-                $out .= $p;
+                $out .= $this->tips($p, $mode);
                 continue;
             }
 

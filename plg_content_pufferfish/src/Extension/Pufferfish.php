@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.8.0
+ * @version     0.9.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -25,7 +25,7 @@ use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Event\SubscriberInterface;
 
 /**
- * Accordions and tabs (tooltips follow) from short tags:
+ * Accordions, tabs and tooltips from short tags:
  *
  *   {accordion faq:multi|boxed}
  *   {panel Shipping}…
@@ -68,7 +68,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
         // Cheap check first: most articles have no tag at all.
         if (stripos($item->text, '{accordion') === false && stripos($item->text, '{tabs') === false
-            && stripos($item->text, '{panel') === false && stripos($item->text, '{tab') === false) {
+            && stripos($item->text, '{panel') === false && stripos($item->text, '{tab') === false && !Renderer::hasTips($item->text)) {
             return;
         }
 
@@ -91,6 +91,11 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
         $parsed = (new TagParser())->parse($item->text);
 
+        // Tips (and nothing else) in this text: the renderer swaps them in place.
+        if (!$parsed['found'] && Renderer::hasTips($item->text)) {
+            $parsed = ['parts' => [$item->text], 'notes' => [], 'found' => true];
+        }
+
         if (!$parsed['found']) {
             return;
         }
@@ -102,6 +107,9 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
         $before = $source !== null ? $source->host() : 0;
 
         $renderer->setSource($source);
+        $renderer->setTipResolver(function (string $word): ?string {
+            return $this->resolveTip($word);
+        });
 
         if ($source !== null) {
             $source->setHost(isset($item->id) ? (int) $item->id : 0);
@@ -188,12 +196,31 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
                 'link_copied'    => Text::_('PLG_CONTENT_PUFFERFISH_LINK_COPIED'),
                 'wayfin'         => \in_array($p->get('wayfin', 'on'), ['on', 'group', 'off'], true) ? (string) $p->get('wayfin', 'on') : 'on',
                 'wayfin_label'   => Text::_('PLG_CONTENT_PUFFERFISH_WAYFIN_LABEL'),
+                'tip_look'       => (string) $p->get('tip_look', 'boxed'),
+                'tip_pos'        => (string) $p->get('tip_pos', 'top'),
             ], function (string $code, array $args): string {
                 return $this->noteHtml($code, $args);
             });
         }
 
         return $this->renderer;
+    }
+
+    /**
+     * The hook for {tip word} with no text of its own: a plugin can answer onPufferfishResolveTip (arguments: word in, html out).
+     * An auto-glossary is the planned user. Nothing listens by default.
+     */
+    private function resolveTip(string $word): ?string
+    {
+        try {
+            $event = new \Joomla\Event\Event('onPufferfishResolveTip', ['word' => $word, 'html' => '']);
+            $this->getDispatcher()->dispatch('onPufferfishResolveTip', $event);
+            $html = $event->getArgument('html', '');
+
+            return \is_string($html) && $html !== '' ? $html : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** The animation setting; the old on/off switch (1 and 0) maps to slide and snap. */
@@ -254,13 +281,13 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
         $wa->useStyle('plg_content_pufferfish.pufferfish')->useScript('plg_content_pufferfish.pufferfish');
 
         // Without JavaScript every panel is shown, each tab pane under its own title, and the tab strip is hidden.
-        $doc->addCustomTag('<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}</style></noscript>');
+        $doc->addCustomTag('<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}.pf-tip[hidden]{display:inline!important}.pf-tip::before{content:\' (\'}.pf-tip::after{content:\')\'}</style></noscript>');
 
         $css = '';
         $accent = Renderer::accentCss((string) $this->params->get('accent', ''));
 
         if ($accent !== '') {
-            $css .= ':where(.pf){--pf-accent:' . $accent . '}';
+            $css .= ':where(.pf,.pf-tipw){--pf-accent:' . $accent . '}';
         }
 
         $offset = (int) $this->params->get('offset', 0);
