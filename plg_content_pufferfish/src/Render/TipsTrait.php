@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.9.1
+ * @version     0.10.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -261,7 +261,7 @@ trait TipsTrait
             $cls  .= $extra !== '' ? ' ' . $extra : '';
         }
 
-        $style = $accent !== '' ? ' style="--pf-accent:' . Text::esc($accent) . '"' : '';
+        $style = $accent !== '' ? $this->styleAttr('--pf-accent:' . $accent) : '';
         $w     = Text::esc($word);
 
         if ($toggle) {

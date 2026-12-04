@@ -1,4 +1,4 @@
-/*! Pufferfish 0.9.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.10.0 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -75,6 +75,31 @@
     return v === 'off' ? 'snap' : fallback;
   };
 
+  /**
+   * Pause media in a panel that has just closed: video and audio elements, and YouTube (needs enablejsapi=1 in the
+   * embed address) and Vimeo players, which listen for a message. Off for a block with data-pf-nopause.
+   */
+  const pauseMedia = (panel, root) => {
+    if (!panel || (root && root.hasAttribute('data-pf-nopause'))) return;
+    panel.querySelectorAll('video,audio').forEach((m) => { try { m.pause(); } catch (e) { /* not playable */ } });
+    panel.querySelectorAll('iframe').forEach((f) => {
+      const src = f.getAttribute('src') || '';
+      try {
+        if (/^(https?:)?\/\/(www\.)?(youtube\.com|youtube-nocookie\.com)\//i.test(src) && /[?&]enablejsapi=1/.test(src)) {
+          f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: '' }), '*');
+        } else if (/^(https?:)?\/\/player\.vimeo\.com\//i.test(src)) {
+          f.contentWindow.postMessage(JSON.stringify({ method: 'pause' }), '*');
+        }
+      } catch (e) { /* cross-origin frame not ready */ }
+    });
+  };
+
+  /** A duration in milliseconds from a custom property (--pf-slide or --pf-fade, set per site or per tag), else the built-in one. */
+  const speed = (el, name, fallback) => {
+    const v = parseFloat(getComputedStyle(el).getPropertyValue(name));
+    return v >= 0 && v <= 2000 ? v : fallback;
+  };
+
   /** Show or hide a panel: slide its height, fade it, or just switch it. Motion is skipped when asked for less, and when quiet. */
   const reveal = (rec, p, show, effect, still, find) => {
     if (rec.anim) { rec.anim.cancel(); rec.anim = null; }
@@ -88,7 +113,7 @@
     let a;
     if (effect === 'fade') {
       hide(p, false, find);
-      a = p.animate(show ? [{ opacity: 0 }, { opacity: 1 }] : [], { duration: 200, easing: 'ease' });
+      a = p.animate(show ? [{ opacity: 0 }, { opacity: 1 }] : [], { duration: speed(p, '--pf-fade', 200), easing: 'ease' });
       rec.anim = a;
       a.oncancel = () => { if (rec.anim === a) rec.anim = null; };
       a.onfinish = () => { if (rec.anim === a) rec.anim = null; };
@@ -99,7 +124,7 @@
     if (show) hide(p, false, find);
     const h = show ? p.getBoundingClientRect().height : h0;
     p.style.overflow = 'hidden';
-    a = p.animate(show ? [{ height: '0px' }, { height: `${h}px` }] : [{ height: `${h}px` }, { height: '0px' }], { duration: show ? 220 : 180, easing: 'ease' });
+    a = p.animate(show ? [{ height: '0px' }, { height: `${h}px` }] : [{ height: `${h}px` }, { height: '0px' }], { duration: Math.round(speed(p, '--pf-slide', 220) * (show ? 1 : 180 / 220)), easing: 'ease' });
     rec.anim = a;
     // A cancelled animation must not clear a newer one's bookkeeping.
     const done = () => { if (rec.anim === a) { p.style.overflow = ''; rec.anim = null; } };
@@ -321,6 +346,7 @@
       if (!this.isOpen(x)) return;
       this.set(x, false);
       reveal(x, x.panel, false, this.effect, quiet(source), this.find);
+      pauseMedia(x.panel, this.root);
       this.announce('close', x, source);
     }
 
@@ -466,10 +492,11 @@
         o.btn.classList.toggle('pf-active', on);
         o.panel.classList.toggle('pf-active', on);
         if (this.mode !== 'stack') hide(o.panel, !on, this.find);
+        if (!on && changed) pauseMedia(o.panel, this.root);
       });
       if (changed && this.effect === 'fade' && !quiet(source) && !reduce.matches && this.mode !== 'stack' && x.panel.animate) {
         if (x.fade) x.fade.cancel();
-        x.fade = x.panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
+        x.fade = x.panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: speed(x.panel, '--pf-fade', 200), easing: 'ease' });
       }
       if (this.select) this.select.value = String(i);
       if (this.mode === 'scroll' && source !== 'init' && x.btn.scrollIntoView) x.btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -1005,7 +1032,7 @@
     document.addEventListener('pufferfish:tab', check);
   };
 
-  window.Pufferfish = { version: '0.9.1', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
+  window.Pufferfish = { version: '0.10.0', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
 
   const boot = () => {
     init();

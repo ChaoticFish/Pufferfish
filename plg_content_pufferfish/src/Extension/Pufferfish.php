@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.9.1
+ * @version     0.10.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -136,6 +136,12 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
                 $this->loadAssets();
             }
 
+            $sheet = $renderer->styleSheet();
+
+            if ($sheet !== '') {
+                $this->getApplication()->getDocument()->getWebAssetManager()->addInlineStyle($sheet);
+            }
+
             if ($renderer->usedFa) {
                 $this->loadFontAwesome();
             }
@@ -196,6 +202,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
                 'link_copied'    => Text::_('PLG_CONTENT_PUFFERFISH_LINK_COPIED'),
                 'wayfin'         => \in_array($p->get('wayfin', 'on'), ['on', 'group', 'off'], true) ? (string) $p->get('wayfin', 'on') : 'on',
                 'wayfin_label'   => Text::_('PLG_CONTENT_PUFFERFISH_WAYFIN_LABEL'),
+                'style_mode'     => (string) $p->get('style_mode', 'attr') === 'sheet' ? 'sheet' : 'attr',
+                'pause_media'    => (bool) $p->get('pause_media', 1),
                 'tip_look'       => (string) $p->get('tip_look', 'boxed'),
                 'tip_pos'        => (string) $p->get('tip_pos', 'top'),
             ], function (string $code, array $args): string {
@@ -281,7 +289,12 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
         $wa->useStyle('plg_content_pufferfish.pufferfish')->useScript('plg_content_pufferfish.pufferfish');
 
         // Without JavaScript every panel is shown, each tab pane under its own title, and the tab strip is hidden.
-        $doc->addCustomTag('<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}.pf-tip[hidden]{display:inline!important}.pf-tip::before{content:\' (\'}.pf-tip::after{content:\')\'}</style></noscript>');
+        if ($this->params->get('style_mode', 'attr') === 'sheet') {
+            // A strict Content-Security-Policy would block the inline rules below, so the same rules come from a file.
+            $doc->addCustomTag('<noscript><link rel="stylesheet" href="' . htmlspecialchars(Uri::root(true) . '/media/plg_content_pufferfish/css/pufferfish-noscript.css', ENT_QUOTES) . '"></noscript>');
+        } else {
+            $doc->addCustomTag('<noscript><style>.pf-body[hidden],.pf-pane[hidden]{content-visibility:visible!important;display:block!important}.pf-pane-title{display:block!important}.pf-nav{display:none!important}.pf-tip[hidden]{display:inline!important}.pf-tip::before{content:\' (\'}.pf-tip::after{content:\')\'}</style></noscript>');
+        }
 
         $css = '';
         $accent = Renderer::accentCss((string) $this->params->get('accent', ''));
@@ -294,6 +307,14 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
         if ($offset > 0 && $offset <= 500) {
             $css .= ':where(.pf){--pf-offset:' . $offset . 'px}';
+        }
+
+        foreach (['slide_speed' => ['--pf-slide', 220], 'fade_speed' => ['--pf-fade', 200]] as $param => [$prop, $built]) {
+            $ms = (int) $this->params->get($param, $built);
+
+            if ($ms !== $built && $ms >= 0 && $ms <= 2000) {
+                $css .= ':where(.pf){' . $prop . ':' . $ms . 'ms}';
+            }
         }
 
         $custom = trim(str_replace('<', '', (string) $this->params->get('custom_css', '')));

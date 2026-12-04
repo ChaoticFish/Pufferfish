@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.9.1
+ * @version     0.10.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -51,7 +51,7 @@ final class Renderer
     /** Options every block understands. */
     private const COMMON = [
         'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon', 'iconopen', 'iconpos',
-        'rotate', 'norotate', 'offset',
+        'rotate', 'norotate', 'offset', 'slidespeed', 'fadespeed', 'pause', 'nopause',
         'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered', 'search', 'nosearch', 'wayfin',
         'from', 'fields', 'order', 'limit',
     ];
@@ -96,6 +96,9 @@ final class Renderer
 
     /** True once a block asked for FontAwesome icons, so the plugin can load the font. */
     public bool $usedFa = false;
+
+    /** @var array<string, string> style declarations waiting for the style block (style block mode) */
+    private array $sheet = [];
 
     /** @var array<string, true> ids handed out so far on this page */
     private array $ids = [];
@@ -147,6 +150,8 @@ final class Renderer
             'img_closed'    => '',
             'img_open'      => '',
             'media_base'    => '/',
+            'style_mode'    => 'attr',
+            'pause_media'   => true,
             'source_fields' => '',
             'print_open'    => true,
             'remember'      => false,
@@ -544,6 +549,14 @@ final class Renderer
         if ($offset !== '') {
             $style[] = '--pf-offset:' . $offset;
         }
+        foreach (['slidespeed' => '--pf-slide', 'fadespeed' => '--pf-fade'] as $key => $prop) {
+            $ms = $this->speed($o[$key] ?? null, $key, $out);
+
+            if ($ms !== '') {
+                $style[] = $prop . ':' . $ms;
+            }
+        }
+
         $accent = $this->accent($o['accent'] ?? null, $out);
 
         if ($accent !== '') {
@@ -568,6 +581,10 @@ final class Renderer
 
         if ($this->flag($o, 'hash', (bool) $this->d['hash'], $out)) {
             $data .= ' data-pf-hash="1"';
+        }
+
+        if (!$this->flag($o, 'pause', (bool) $this->d['pause_media'], $out)) {
+            $data .= ' data-pf-nopause="1"';
         }
 
         // Search: closed panels findable by the browser, and opened by Smart Search's highlight terms.
@@ -719,6 +736,60 @@ final class Renderer
         }
 
         return ['type' => 'fa', 'value' => $v, 'svg' => false];
+    }
+
+    /**
+     * Where a style declaration goes. Normally an inline style attribute; with the style block mode (for a strict
+     * Content-Security-Policy, which blocks inline style attributes) an attribute that a rule in one style block picks up.
+     *
+     * @param string|string[] $decls
+     */
+    protected function styleAttr($decls): string
+    {
+        $css = \is_array($decls) ? implode(';', $decls) : $decls;
+
+        if ($css === '') {
+            return '';
+        }
+
+        if (($this->d['style_mode'] ?? 'attr') !== 'sheet') {
+            return ' style="' . Text::esc($css) . '"';
+        }
+
+        $key               = substr(md5($css), 0, 8);
+        $this->sheet[$key] = $css;
+
+        return ' data-pf-s="' . $key . '"';
+    }
+
+    /** The rules for every style declaration handed out in style block mode since the last call; '' otherwise. */
+    public function styleSheet(): string
+    {
+        $out = '';
+
+        foreach ($this->sheet as $key => $css) {
+            $out .= '[data-pf-s="' . $key . '"]{' . $css . '}';
+        }
+
+        $this->sheet = [];
+
+        return $out;
+    }
+
+    /** A reveal speed in milliseconds (0 to 2000) as a CSS time, or '' when none is set or it isn't allowed. */
+    private function speed($value, string $name, string &$out): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        if (\is_string($value) && preg_match('/^\d{1,4}$/', $value) && (int) $value <= 2000) {
+            return (int) $value . 'ms';
+        }
+
+        $out .= $this->note('BAD_VALUE', [$name, \is_string($value) ? $value : '']);
+
+        return '';
     }
 
     /** A scroll offset in pixels (0 to 500) as a CSS length, or '' when none is set or it isn't allowed. */
@@ -916,7 +987,7 @@ final class Renderer
             . ' data-pf="accordion"' . ($multi ? ' data-pf-multi="1"' : '')
             . $bits['data'] . $wayfin[0]
             . ($linkOn ? ' data-pf-copylink="1" data-pf-link-label="' . Text::esc((string) $this->d['link_label']) . '" data-pf-link-copied="' . Text::esc((string) $this->d['link_copied']) . '"' : '')
-            . ' style="' . Text::esc(implode(';', $bits['style'])) . '"';
+            . $this->styleAttr($bits['style']);
 
         if (isset($o['label']) && \is_string($o['label'])) {
             $label = mb_substr(Text::plain($o['label']), 0, 80);
@@ -952,7 +1023,7 @@ final class Renderer
             $cls  .= $extra !== '' ? ' ' . $extra : '';
         }
 
-        $html  = '<div class="' . Text::esc($cls) . '"' . ($accent !== '' ? ' style="--pf-accent:' . Text::esc($accent) . '"' : '') . '>';
+        $html  = '<div class="' . Text::esc($cls) . '"' . ($accent !== '' ? $this->styleAttr('--pf-accent:' . $accent) : '') . '>';
         $html .= '<h' . $level . ' class="pf-head">'
             . '<button type="button" class="pf-btn" id="' . Text::esc($btn) . '" aria-expanded="' . ($isOpen ? 'true' : 'false') . '"'
             . ' aria-controls="' . Text::esc($id) . '">'
@@ -1015,7 +1086,7 @@ final class Renderer
             . ' data-pf-menu-label="' . Text::esc($menu) . '"'
             . ($manual ? ' data-pf-manual="1"' : '')
             . $bits['data'] . $wayfin[0]
-            . ' style="' . Text::esc(implode(';', $bits['style'])) . '"';
+            . $this->styleAttr($bits['style']);
 
         $listLabel = '';
 
@@ -1044,7 +1115,7 @@ final class Renderer
                 $extra = Text::classes($item->opts['class']);
             }
 
-            $st = $accent !== '' ? ' style="--pf-accent:' . Text::esc($accent) . '"' : '';
+            $st = $accent !== '' ? $this->styleAttr('--pf-accent:' . $accent) : '';
 
             $html .= '<button type="button" role="tab" class="pf-tab' . ($isOn ? ' pf-active' : '') . ($extra !== '' ? ' ' . Text::esc($extra) : '') . '"'
                 . ' id="' . Text::esc($id) . '-btn" aria-selected="' . ($isOn ? 'true' : 'false') . '" aria-controls="' . Text::esc($id) . '"'
