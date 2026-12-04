@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.11.0
+ * @version     0.12.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -54,7 +54,7 @@ final class Renderer
         'open', 'h', 'class', 'accent', 'density', 'round', 'anim', 'print', 'label', 'id', 'icon', 'iconopen', 'iconpos',
         'rotate', 'norotate', 'offset', 'slidespeed', 'fadespeed', 'pause', 'nopause',
         'remember', 'noremember', 'hash', 'nohash', 'numbered', 'nonumbered', 'search', 'nosearch', 'wayfin',
-        'from', 'fields', 'order', 'limit',
+        'from', 'fields', 'order', 'limit', 'fx',
     ];
 
     /** Options only an accordion uses. */
@@ -94,6 +94,9 @@ final class Renderer
 
     /** Set once any widget was written, so the plugin knows to load the CSS and script. */
     public bool $usedWidgets = false;
+
+    /** True once an accordion or tab set (not just a tip) has been drawn: the fun-effects script is only for those. */
+    public bool $usedBlocks = false;
 
     /** True once a block asked for FontAwesome icons, so the plugin can load the font. */
     public bool $usedFa = false;
@@ -154,6 +157,8 @@ final class Renderer
             'style_mode'    => 'attr',
             'pause_media'   => true,
             'faq_markup'    => false,
+            'fx'            => true,
+            'fx_off'        => [],
             'source_fields' => '',
             'print_open'    => true,
             'remember'      => false,
@@ -589,6 +594,19 @@ final class Renderer
             $data .= ' data-pf-nopause="1"';
         }
 
+        // Fun effects: the whole block off with fx=off, or single effects off from the site settings.
+        if (isset($o['fx'])) {
+            if (\is_string($o['fx']) && strtolower($o['fx']) === 'off') {
+                $data .= ' data-pf-fx="off"';
+            } elseif (!\is_string($o['fx']) || !\in_array(strtolower($o['fx']), ['on'], true)) {
+                $out .= $this->note('BAD_VALUE', ['fx', \is_string($o['fx']) ? $o['fx'] : '']);
+            }
+        }
+
+        if ($this->d['fx'] && (array) $this->d['fx_off'] !== [] && !str_contains($data, 'data-pf-fx="off"')) {
+            $data .= ' data-pf-fx-off="' . Text::esc(implode(' ', (array) $this->d['fx_off'])) . '"';
+        }
+
         // Search: closed panels findable by the browser, and opened by Smart Search's highlight terms.
         if ($this->flag($o, 'search', true, $out)) {
             if ($this->d['find']) {
@@ -847,7 +865,7 @@ final class Renderer
     /** The reveal effect: slide, fade or snap (off means snap). Tabs have no slide. */
     private function effect($value, string $type, string &$out): string
     {
-        $allowed = $type === 'tabs' ? ['fade', 'snap'] : ['slide', 'fade', 'snap'];
+        $allowed = $type === 'tabs' ? ['fade', 'snap', 'sparkles'] : ['slide', 'fade', 'snap', 'sparkles'];
         $default = (string) ($type === 'tabs' ? $this->d['tabs_anim'] : $this->d['anim']);
 
         if (!\in_array($default, $allowed, true)) {
@@ -951,6 +969,7 @@ final class Renderer
         $out = '';
 
         $this->usedWidgets = true;
+        $this->usedBlocks  = true;
 
         $this->checkOptions($c, $out);
 
@@ -1048,6 +1067,7 @@ final class Renderer
         $out = '';
 
         $this->usedWidgets = true;
+        $this->usedBlocks  = true;
 
         $this->checkOptions($c, $out);
 

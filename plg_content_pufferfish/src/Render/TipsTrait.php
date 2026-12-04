@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.11.0
+ * @version     0.12.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -30,8 +30,8 @@ use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text;
  */
 trait TipsTrait
 {
-    /** Looks a tip can wear (the same names as the accordion looks). */
-    public const TIP_LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
+    /** Looks a tip can wear: the accordion looks, plus bubble (a tip only). */
+    public const TIP_LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare', 'bubble'];
 
     private const TIP_POS = ['top', 'bottom', 'start', 'end'];
 

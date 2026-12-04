@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.11.0
+ * @version     0.12.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -139,7 +139,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
             $item->text = $notes . $html;
 
             if ($renderer->usedWidgets) {
-                $this->loadAssets();
+                $this->loadAssets($renderer->usedBlocks);
             }
 
             $sheet = $renderer->styleSheet();
@@ -202,7 +202,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
             return 'snap';
         }
 
-        return \in_array($v, ['slide', 'fade', 'snap'], true) ? $v : $default;
+        return \in_array($v, ['slide', 'fade', 'snap', 'sparkles'], true) ? $v : $default;
     }
 
     /** A button label set on the settings page, else the language string. */
@@ -234,9 +234,42 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
         }
     }
 
-    private function loadAssets(): void
+    /** Fun effects (the little eggs): the master switch, default on. */
+    private function fxOn(): bool
+    {
+        return (bool) $this->params->get('fx_allow', 1);
+    }
+
+    /** Single effects switched off in the settings. */
+    private function fxOff(): array
+    {
+        $off = [];
+
+        foreach (['puff', 'poke', 'sparks', 'cameo', 'chaos', 'console', 'konami'] as $name) {
+            if (!(bool) $this->params->get('fx_' . $name, 1)) {
+                $off[] = $name;
+            }
+        }
+
+        return $off;
+    }
+
+    private bool $fxLoaded = false;
+
+    /** The fun-effects script: only when the switch is on and the page has an accordion or tab set. */
+    private function loadFx(bool $blocks): void
+    {
+        if ($blocks && !$this->fxLoaded && $this->fxOn()) {
+            $this->fxLoaded = true;
+            $this->getApplication()->getDocument()->getWebAssetManager()->useScript('plg_content_pufferfish.fx');
+        }
+    }
+
+    private function loadAssets(bool $blocks = false): void
     {
         if ($this->assetsLoaded) {
+            $this->loadFx($blocks);
+
             return;
         }
 
@@ -247,6 +280,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
         $wa->getRegistry()->addExtensionRegistryFile('plg_content_pufferfish');
         $wa->useStyle('plg_content_pufferfish.pufferfish')->useScript('plg_content_pufferfish.pufferfish');
+        $this->loadFx($blocks);
 
         // Without JavaScript every panel is shown, each tab pane under its own title, and the tab strip is hidden.
         if ($this->params->get('style_mode', 'attr') === 'sheet') {
@@ -414,6 +448,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
                 'style_mode'     => (string) $p->get('style_mode', 'attr') === 'sheet' ? 'sheet' : 'attr',
                 'pause_media'    => (bool) $p->get('pause_media', 1),
             'faq_markup'     => (bool) $p->get('faq_markup', 0),
+            'fx'             => $this->fxOn(),
+            'fx_off'         => $this->fxOff(),
                 'tip_look'       => (string) $p->get('tip_look', 'boxed'),
                 'tip_pos'        => (string) $p->get('tip_pos', 'top')
         ];

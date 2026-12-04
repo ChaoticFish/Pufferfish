@@ -1,4 +1,4 @@
-/*! Pufferfish 0.11.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.12.0 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -72,6 +72,8 @@
   const effectOf = (root, fallback) => {
     const v = root.getAttribute('data-pf-anim');
     if (v === 'slide' || v === 'fade' || v === 'snap') return v;
+    // Sparkles is a slide (or, for tabs, a fade) with a little star burst from fx.js, which only loads when fun effects are on.
+    if (v === 'sparkles') return root.getAttribute('data-pf') === 'tabs' ? 'fade' : 'slide';
     return v === 'off' ? 'snap' : fallback;
   };
 
@@ -1032,7 +1034,7 @@
     document.addEventListener('pufferfish:tab', check);
   };
 
-  window.Pufferfish = { version: '0.11.0', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
+  window.Pufferfish = { version: '0.12.0', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
 
   const boot = () => {
     init();

@@ -1,4 +1,4 @@
-/*! Pufferfish 0.11.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.12.0 | Chaotic Fish Design | GPL-2.0-or-later */
 /* Self-contained: no Bootstrap CSS or JS needed. Colors follow the site theme through Bootstrap's --bs-* variables when they exist and fall back to plain values when they don't. */
 
 /*=== Tokens ===*/
@@ -212,7 +212,7 @@
 .pf-numbered{counter-reset:pf-n;}
 .pf-numbered>.pf-item,.pf-numbered>.pf-nav>.pf-tab,.pf-numbered>.pf-panes>.pf-item{counter-increment:pf-n;}
 .pf-numbered .pf-item>.pf-head .pf-title::before,.pf-numbered>.pf-nav>.pf-tab .pf-title::before{content:counter(pf-n) ". ";font-variant-numeric:tabular-nums;}
-.pf-controls{align-items:center;display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .5rem;}
+.pf-controls{align-items:center;display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .5rem;position:relative;}
 .pf-controls[hidden]{display:none;}
 .pf-ctl{background:transparent;border:1px solid var(--pf-border);border-radius:var(--pf-radius);color:var(--pf-fg);cursor:pointer;font:inherit;font-size:.9em;padding:.3rem .8rem;}
 .pf-ctl:hover{background:var(--pf-head-bg);}
@@ -276,8 +276,30 @@
 .pf-tl-dark>.pf-tip.pf-on{background:var(--pf-tip-bg,#1b1b2b);border-color:#3b3b55;color:var(--pf-tip-fg,#f2f4ff);}
 .pf-tl-dark>.pf-tip.pf-on a{color:#7fe3ec;}
 .pf-tl-bare>.pf-tip.pf-on{background:none;border:0;border-radius:0;box-shadow:none;padding:0;}
+.pf-tl-bubble>.pf-tip.pf-on{background:color-mix(in srgb,var(--pf-accent,var(--cf-teal,#05b5c3)) 14%,var(--pf-tip-bg,var(--pf-bg,var(--bs-body-bg,#fff))));border:2px solid var(--pf-accent,var(--cf-teal,#05b5c3));border-radius:1.5rem;box-shadow:inset .35rem .35rem .6rem rgba(255,255,255,.28),0 .25rem .75rem rgba(0,0,0,.14);padding:.6rem 1.1rem;}
+/*=== Fun effects (fx.js): the layer the stars fly in, the cleaner wrasse, and the Konami message ===*/
+.pf-fxl{height:0;left:0;pointer-events:none;position:fixed;top:0;width:0;z-index:1080;}
+.pf-fxs{font-size:14px;left:0;line-height:1;position:absolute;top:0;will-change:transform;}
+.pf-fxw{height:1.1rem;left:0;pointer-events:none;position:absolute;top:50%;width:2.4rem;will-change:transform;z-index:1;}
+.pf-fxt{background:#1f1f1c;border-radius:2rem;bottom:1.5rem;color:#fff;font-size:.95rem;left:50%;padding:.55rem 1.1rem;pointer-events:none;position:fixed;transform:translateX(-50%);z-index:1080;}
+@media print{.pf-fxl,.pf-fxt,.pf-fxw{display:none;}}
 @media (prefers-reduced-motion:no-preference){
   .pf-tipw>.pf-tip.pf-on{animation:pf-tipin .12s ease-out;}
+  .pf-tl-bubble>.pf-tip.pf-on{animation:pf-bub .35s ease-out;}
+}
+@keyframes pf-bub {
+  0% {
+    opacity: 0;
+    transform: scale(.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 @keyframes pf-tipin {
   0% {

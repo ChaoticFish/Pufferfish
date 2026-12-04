@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.11.0</version>
+	<version>0.12.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -65,6 +65,7 @@
 					<option value="slide">PLG_CONTENT_PUFFERFISH_ANIM_SLIDE</option>
 					<option value="fade">PLG_CONTENT_PUFFERFISH_ANIM_FADE</option>
 					<option value="snap">PLG_CONTENT_PUFFERFISH_ANIM_SNAP</option>
+					<option value="sparkles">PLG_CONTENT_PUFFERFISH_ANIM_SPARKLES</option>
 				</field>
 				<field name="numbered" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_NUMBERED_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_NUMBERED_DESC" default="0" layout="joomla.form.field.radio.switcher">
 					<option value="0">JNO</option>
@@ -124,6 +125,7 @@
 				<field name="tabs_anim" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_TABSANIM_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_TABSANIM_DESC" default="snap">
 					<option value="snap">PLG_CONTENT_PUFFERFISH_ANIM_SNAP</option>
 					<option value="fade">PLG_CONTENT_PUFFERFISH_ANIM_FADE</option>
+					<option value="sparkles">PLG_CONTENT_PUFFERFISH_ANIM_SPARKLES</option>
 				</field>
 			</fieldset>
 			<fieldset name="tooltips" label="PLG_CONTENT_PUFFERFISH_FIELDSET_TOOLTIPS">
@@ -136,6 +138,7 @@
 					<option value="chaos">PLG_CONTENT_PUFFERFISH_LOOK_CHAOS</option>
 					<option value="dark">PLG_CONTENT_PUFFERFISH_LOOK_DARK</option>
 					<option value="bare">PLG_CONTENT_PUFFERFISH_LOOK_BARE</option>
+					<option value="bubble">PLG_CONTENT_PUFFERFISH_LOOK_BUBBLE</option>
 				</field>
 				<field name="tip_pos" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_TIPPOS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_TIPPOS_DESC" default="top">
 					<option value="top">PLG_CONTENT_PUFFERFISH_TIPPOS_TOP</option>
@@ -188,6 +191,40 @@
 				<field name="highlight_mode" type="list" label="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHTMODE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_HIGHLIGHTMODE_DESC" default="first" showon="highlight:1">
 					<option value="first">PLG_CONTENT_PUFFERFISH_HIGHLIGHTMODE_FIRST</option>
 					<option value="all">PLG_CONTENT_PUFFERFISH_HIGHLIGHTMODE_ALL</option>
+				</field>
+			</fieldset>
+			<fieldset name="fun" label="PLG_CONTENT_PUFFERFISH_FIELDSET_FUN">
+				<field name="fx_allow" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_ALLOW_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_ALLOW_DESC" default="1" layout="joomla.form.field.radio.switcher">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="fx_puff" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_PUFF_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_PUFF_DESC" default="1" layout="joomla.form.field.radio.switcher" showon="fx_allow:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="fx_poke" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_POKE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_POKE_DESC" default="1" layout="joomla.form.field.radio.switcher" showon="fx_allow:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="fx_sparks" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_SPARKS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_SPARKS_DESC" default="1" layout="joomla.form.field.radio.switcher" showon="fx_allow:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="fx_cameo" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_CAMEO_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_CAMEO_DESC" default="1" layout="joomla.form.field.radio.switcher" showon="fx_allow:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="fx_chaos" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_CHAOS_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_CHAOS_DESC" default="1" layout="joomla.form.field.radio.switcher" showon="fx_allow:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="fx_console" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_CONSOLE_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_CONSOLE_DESC" default="1" layout="joomla.form.field.radio.switcher" showon="fx_allow:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="fx_konami" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_FX_KONAMI_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_FX_KONAMI_DESC" default="1" layout="joomla.form.field.radio.switcher" showon="fx_allow:1">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
 				</field>
 			</fieldset>
 			<fieldset name="wayfin" label="PLG_CONTENT_PUFFERFISH_FIELDSET_WAYFIN">

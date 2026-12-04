@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.11.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.12.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -124,6 +124,7 @@ const EN = {
   ANIM_SLIDE: 'Slide',
   ANIM_FADE: 'Fade',
   ANIM_SNAP: 'Snap (instant)',
+  ANIM_SPARKLES: 'Sparkles',
   SEC_ARTICLES: 'Articles as a source',
   FROM: 'Pull the whole block from articles',
   FROM_HINT: 'Ids, aliases or category-alias/article-alias, separated by commas, or cat:category-alias for a category. When this is filled in, the block is one tag and the sections list is not used.',
@@ -189,6 +190,8 @@ const t = (k) => {
 };
 
 const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
+/** A tip can also wear the bubble look. */
+const TIP_LOOKS = [...LOOKS, 'bubble'];
 const ACCENT_NAMES = ['teal', 'orange', 'purple', 'yellow', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark', 'light'];
 
 // ---- the tag builder (pure: no DOM) ----
@@ -269,7 +272,7 @@ export function buildTip(state) {
   const opts = [];
   if (TIP_POS.includes(o.pos)) opts.push(`pos=${o.pos}`);
   if (o.click) opts.push('click');
-  if (LOOKS.includes(o.look)) opts.push(`look=${o.look}`);
+  if (TIP_LOOKS.includes(o.look)) opts.push(`look=${o.look}`);
   const accent = String(o.accent || '').trim();
   if (accent) { if (accentOk(accent)) opts.push(`accent=${accent.toLowerCase()}`); else errors.accent = true; }
   const cls = String(o.class || '').trim().replace(/\s+/g, ' ');
@@ -319,7 +322,7 @@ export function buildTag(state) {
   const label = String(o.label || '').trim();
   if (label) { if (/[{}|"']/.test(label)) errors.label = true; else opts.push(`label=${quote(label)}`); }
 
-  const anims = tabs ? ['fade', 'snap'] : ['slide', 'fade', 'snap'];
+  const anims = tabs ? ['fade', 'snap', 'sparkles'] : ['slide', 'fade', 'snap', 'sparkles'];
   if (anims.includes(o.anim)) opts.push(`anim=${o.anim}`);
   if ((tabs ? ['on', 'group', 'off', 'tabs'] : ['on', 'group', 'off']).includes(o.wayfin)) opts.push(`wayfin=${o.wayfin}`);
   const flag = (key, on) => {
@@ -600,7 +603,7 @@ function openDialog() {
     const bpIn = text({ inputmode: 'numeric', placeholder: D.bp ? String(D.bp) : '768' });
     const labelIn = text();
     const flagSel = () => select([['', siteLabel('')], ['on', t('FLAG_ON')], ['off', t('FLAG_OFF')]]);
-    const animSel = select([['', siteLabel('')], ['slide', t('ANIM_SLIDE')], ['fade', t('ANIM_FADE')], ['snap', t('ANIM_SNAP')]]);
+    const animSel = select([['', siteLabel('')], ['slide', t('ANIM_SLIDE')], ['fade', t('ANIM_FADE')], ['snap', t('ANIM_SNAP')], ['sparkles', t('ANIM_SPARKLES')]]);
     const wayfinSel = select([['', siteLabel('')], ['on', t('W_ON')], ['group', t('W_GROUP')], ['off', t('W_OFF')], ['tabs', t('W_TABS')]]);
     const rememberSel = flagSel();
     const hashSel = flagSel();
@@ -672,7 +675,7 @@ function openDialog() {
     const tipWordIn = text();
     const tipTextIn = el('textarea', { class: 'form-control form-control-sm', id: nextId('in'), rows: '2', autocomplete: 'off' });
     const tipFromIn = text({ placeholder: 'glossary/rto:excerpt' });
-    const tipLookSel = select([['', siteLabel('')], ...LOOKS.map((l) => [l, l])]);
+    const tipLookSel = select([['', siteLabel('')], ...TIP_LOOKS.map((l) => [l, l])]);
     const tipPosSel = select([['', siteLabel('')], ['top', t('TIP_POS_TOP')], ['bottom', t('TIP_POS_BOTTOM')], ['start', t('TIP_POS_START')], ['end', t('TIP_POS_END')]]);
     const tipClickCb = check();
     const tipAccentIn = text({ list: pAccent.getAttribute('list'), placeholder: D.accent || '' });
