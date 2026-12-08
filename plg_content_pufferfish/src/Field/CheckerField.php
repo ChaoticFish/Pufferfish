@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.1
+ * @version     0.12.2
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -29,7 +29,10 @@ class CheckerField extends FormField
 
     protected function getInput()
     {
-        Factory::getApplication()->getDocument()->getWebAssetManager()->useScript('plg_content_pufferfish.checker');
+        // The administrator only registers assets for the open component and template, so the plugin's file is added first.
+        $wa = Factory::getApplication()->getDocument()->getWebAssetManager();
+        $wa->getRegistry()->addExtensionRegistryFile('plg_content_pufferfish');
+        $wa->useScript('plg_content_pufferfish.checker');
 
         $url = 'index.php?option=com_ajax&plugin=pufferfish&group=content&format=json&' . Session::getFormToken() . '=1';
         $s   = static fn (string $k): string => htmlspecialchars(Text::_('PLG_CONTENT_PUFFERFISH_CHECK_' . $k), ENT_QUOTES, 'UTF-8');

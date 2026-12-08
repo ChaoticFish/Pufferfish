@@ -1,4 +1,4 @@
-/*! Pufferfish 0.12.1 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.12.2 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -1057,7 +1057,7 @@
     document.addEventListener('pufferfish:tab', check);
   };
 
-  window.Pufferfish = { version: '0.12.1', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
+  window.Pufferfish = { version: '0.12.2', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
 
   const boot = () => {
     init();

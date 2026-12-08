@@ -9,7 +9,7 @@
 	<authorUrl>https://chaoticfishdesign.com</authorUrl>
 	<packager>Chaotic Fish Design</packager>
 	<packagerurl>https://chaoticfishdesign.com</packagerurl>
-	<version>0.12.1</version>
+	<version>0.12.2</version>
 	<description>PKG_PUFFERFISH_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>

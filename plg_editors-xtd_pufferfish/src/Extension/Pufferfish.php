@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.12.1
+ * @version     0.12.2
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -74,7 +74,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         $wa->registerAndUseScript(
             'editor-button.pufferfish-insert',
             'media/plg_editors_xtd_pufferfish/js/insert.min.js',
-            ['version' => '0.12.1'],
+            ['version' => '0.12.2'],
             ['type' => 'module'],
             ['editors']
         );

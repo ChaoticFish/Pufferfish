@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  pkg_pufferfish
- * @version     0.12.1
+ * @version     0.12.2
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  *
