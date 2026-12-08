@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.0
+ * @version     0.12.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -151,7 +151,7 @@ final class Fields
      *
      * @param array<string, mixed> $r    id, title, introtext, fulltext, images (JSON)
      * @param string[]             $fields
-     * @param array{url?: string, limit?: int, more?: string, custom?: callable, process?: callable} $ctx
+     * @param array{url?: string, base?: string, limit?: int, more?: string, custom?: callable, process?: callable} $ctx
      */
     public static function render(array $r, array $fields, array $ctx): string
     {
@@ -179,7 +179,7 @@ final class Fields
                     $html = $t !== '' ? '<p>' . Text::esc($t) . '</p>' : '';
                     break;
                 case 'image':
-                    $html = self::image((string) ($r['images'] ?? ''), (string) ($r['title'] ?? ''));
+                    $html = self::image((string) ($r['images'] ?? ''), (string) ($r['title'] ?? ''), (string) ($ctx['base'] ?? ''));
                     break;
                 case 'link':
                     $url  = (string) ($ctx['url'] ?? '');
@@ -215,7 +215,7 @@ final class Fields
     }
 
     /** The intro image (else the full-text image) from an article's images JSON, as a lazy img. */
-    public static function image(string $json, string $fallbackAlt): string
+    public static function image(string $json, string $fallbackAlt, string $base = ''): string
     {
         $img = json_decode($json, true);
 
@@ -235,6 +235,11 @@ final class Fields
 
             if (!preg_match('~^(?:https?://|/|[A-Za-z0-9_][^:]*$)~', $src)) {
                 continue;
+            }
+
+            // A path like images/a.jpg is relative to the page, so it breaks on any page below the site root. Anchor it there.
+            if ($base !== '' && !preg_match('~^(?:[a-z][a-z0-9+.-]*:|/)~i', $src)) {
+                $src = rtrim($base, '/') . '/' . ltrim($src, '/');
             }
 
             $alt = trim((string) ($img[$k . '_alt'] ?? ''));

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.0
+ * @version     0.12.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -16,6 +16,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
+use Joomla\CMS\Uri\Uri;
 use Joomla\Component\Content\Site\Helper\RouteHelper;
 use Joomla\Component\Fields\Administrator\Helper\FieldsHelper;
 use Joomla\Database\DatabaseInterface;
@@ -94,6 +95,7 @@ final class JoomlaSource implements ArticleSource
         try {
             $html = Fields::render($row, $fields, [
                 'url'     => $this->url($row),
+                'base'    => Uri::root(true) . '/',
                 'limit'   => (int) $this->params->get('excerpt_limit', 40),
                 'more'    => Text::_('PLG_CONTENT_PUFFERFISH_READ_MORE'),
                 'custom'  => fn (string $alias): string => $this->customField($row, $alias),

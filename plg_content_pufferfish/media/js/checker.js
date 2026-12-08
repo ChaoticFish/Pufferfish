@@ -1,4 +1,4 @@
-/*! Pufferfish tag checker 0.12.0 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish tag checker 0.12.1 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
 (function () {
   'use strict';
 

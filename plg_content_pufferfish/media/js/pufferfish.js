@@ -1,4 +1,4 @@
-/*! Pufferfish 0.12.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.12.1 | Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -807,6 +807,29 @@
     return true;
   };
 
+  /**
+   * A click on a link to a panel on this page. We take it from here, so a template's own smooth-scroll script (which
+   * counts its own header height and ignores a block's offset) can't scroll over the result. Wayfin's menu has its own
+   * handler, and a click another script already cancelled is left alone.
+   */
+  const linkClick = (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target && e.target.closest ? e.target.closest('a[href*="#"]') : null;
+    if (!a || a.target || a.hasAttribute('download') || a.closest('.wf-link,.wf-sep')) return;
+    let u;
+    try { u = new URL(a.getAttribute('href'), location.href); } catch (x) { return; }
+    if (u.origin + u.pathname + u.search !== location.origin + location.pathname + location.search || u.hash.length < 2) return;
+    let id = '';
+    try { id = decodeURIComponent(u.hash.slice(1).split('?')[0]); } catch (x) { return; }
+    const hit = find(id);
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (location.hash !== u.hash) history.pushState(null, '', u.hash);
+    open(id, 'hash');
+    scrollTo(hit, 'start');
+  };
+
   /** On arrival a link to a panel wins; otherwise the words from a search result decide. */
   const land = () => {
     if (arrive()) return;
@@ -1034,13 +1057,14 @@
     document.addEventListener('pufferfish:tab', check);
   };
 
-  window.Pufferfish = { version: '0.12.0', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
+  window.Pufferfish = { version: '0.12.1', init, open, close, toggle, tips: { show: (el) => { const t = tipOf(el); if (t) showTip(t); }, hide: (el) => { const t = tipOf(el); if (t) hideTip(t, false); } } };
 
   const boot = () => {
     init();
     prune();
     land();
     window.addEventListener('hashchange', arrive);
+    document.addEventListener('click', linkClick, true);
     document.addEventListener('wayfin:jump', jumped);
     tipsOn();
   };

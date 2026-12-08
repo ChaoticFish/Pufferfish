@@ -1,4 +1,4 @@
-/*! Pufferfish fun effects 0.12.0 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish fun effects 0.12.1 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -226,5 +226,5 @@
     console.log(`%c🐡 Pufferfish ${v}%c Hello, curious one. Poke a header five times.`, 'background:#1f1f1c;border-radius:3px;color:#fcd602;padding:2px 6px', 'color:inherit');
   }
 
-  window.PufferfishFx = { version: '0.12.0' };
+  window.PufferfishFx = { version: '0.12.1' };
 })();
