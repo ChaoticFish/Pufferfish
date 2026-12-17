@@ -90,6 +90,10 @@ t_eq(Fields::render($row, ['title'], []), '<div class="pf-src pf-src-title"><p>T
 t_eq(Fields::render($row, ['body'], []), '<div class="pf-src pf-src-body"><p>One two three four five.</p><p>More.</p></div>', 'body = intro + fulltext');
 t_eq(Fields::render($row, ['excerpt'], ['limit' => 3]), '<div class="pf-src pf-src-excerpt"><p>One two three…</p></div>', 'excerpt cut to words');
 t_eq(Fields::render($row, ['image'], []), '<div class="pf-src pf-src-image"><img src="images/a.jpg" alt="Alt &quot;q&quot;" loading="lazy"></div>', 'image strips the Joomla suffix and escapes alt');
+t_eq(Fields::render($row, ['image'], ['base' => '/']), '<div class="pf-src pf-src-image"><img src="/images/a.jpg" alt="Alt &quot;q&quot;" loading="lazy"></div>', 'relative image anchored at the site root');
+t_eq(Fields::render($row, ['image'], ['base' => '/sub/']), '<div class="pf-src pf-src-image"><img src="/sub/images/a.jpg" alt="Alt &quot;q&quot;" loading="lazy"></div>', 'relative image anchored under a subfolder install');
+t_eq(Fields::render(['images' => '{"image_intro":"/x/a.jpg"}'], ['image'], ['base' => '/sub/']), '<div class="pf-src pf-src-image"><img src="/x/a.jpg" alt="" loading="lazy"></div>', 'root-relative image left alone');
+t_eq(Fields::render(['images' => '{"image_intro":"https://e.com/a.jpg"}'], ['image'], ['base' => '/']), '<div class="pf-src pf-src-image"><img src="https://e.com/a.jpg" alt="" loading="lazy"></div>', 'absolute image left alone');
 t_eq(Fields::render($row, ['link'], ['url' => '/x?a=1&b=2', 'more' => 'More']), '<div class="pf-src pf-src-link"><p><a href="/x?a=1&amp;b=2">More</a></p></div>', 'link field');
 t_eq(Fields::render($row, ['link'], []), '', 'link field without a url is empty');
 t_eq(Fields::render($row, ['field:price'], ['custom' => fn ($a) => $a === 'price' ? '<b>$5</b>' : '']), '<div class="pf-src pf-src-field-price"><b>$5</b></div>', 'custom field');
@@ -116,6 +120,20 @@ $src = new FakeSource();
 $h = go('{tabs t:from="12,7",fields=excerpt+link}', $src);
 t_true(strpos($h, 'role="tab"') !== false && strpos($h, 'pf-src-excerpt') !== false && strpos($h, 'href="/a/shipping"') !== false, 'tabs from articles with fields=');
 t_eq($src->asked[0][1], ['excerpt', 'link'], 'fields= passed on');
+
+// Stage 8: the site's default fields
+$goDef = function (string $in, array $defaults) {
+    $src  = new FakeSource();
+    $r    = (new TagParser())->parse($in);
+    $rend = new Renderer($defaults, fn (string $c, array $a): string => '[' . $c . ']');
+    $rend->setSource($src);
+    $rend->render($r['parts'], 'html');
+    return $src->asked[0][1] ?? null;
+};
+t_eq($goDef('{accordion a:from=12}', ['source_fields' => 'image+intro+link']), ['image', 'intro', 'link'], 'site default fields apply to a pulled article');
+t_eq($goDef('{accordion a:from=12,fields=excerpt}', ['source_fields' => 'image+intro+link']), ['excerpt'], 'fields= on a tag beats the site default');
+t_eq($goDef('{accordion a:from=12}', ['source_fields' => 'nonsense']), ['body'], 'a bad default falls back to body');
+t_eq($goDef('{accordion a:from=12}', []), ['body'], 'no default means body');
 
 // --- Categories
 $src = new FakeSource();

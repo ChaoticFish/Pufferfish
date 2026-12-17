@@ -1,4 +1,4 @@
-/*! Pufferfish 0.13.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish 0.13.1 | Chaotic Fish Design | GPL-2.0-or-later */
 /* Self-contained: no Bootstrap CSS or JS needed. Colors follow the site theme through Bootstrap's --bs-* variables when they exist and fall back to plain values when they don't. */
 
 /*=== Tokens ===*/
@@ -166,7 +166,7 @@
 .pf-look-pills.pf-phone-acc{gap:var(--pf-gap);}
 :where(.pf-look-pills>.pf-item>.pf-head)>.pf-btn:focus-visible,.pf-look-pills>.pf-nav>.pf-tab:focus-visible{box-shadow:0 0 0 3px var(--pf-accent);outline-offset:1px;}
 
-/*=== Look: Clean Chaos (Chaotic Fish colors, hard shadows, a wiggle on open; this was called Chaos before 0.13.0) ===*/
+/*=== Look: Clean Chaos (Chaotic Fish colors, hard shadows, a wiggle on open; this was called Chaos before 0.13.1) ===*/
 :where(.pf-look-cleanchaos){--pf-border:var(--pf-accent);--pf-gap:.9rem;--pf-tint:22%;}
 :where(.pf-look-cleanchaos.pf-round-md){--pf-radius:1rem .4rem 1rem .4rem;}
 :where(.pf-look-cleanchaos.pf-accordion){display:flex;flex-direction:column;gap:var(--pf-gap);}
@@ -219,6 +219,10 @@
 :where(.pf-look-appropriatechaos).pf-pos-start>.pf-nav{margin:0 1.1rem 0 0;}
 :where(.pf-look-appropriatechaos).pf-pos-end>.pf-nav{margin:0 0 0 1.1rem;}
 .pf-look-appropriatechaos.pf-phone-acc>.pf-panes{background:transparent;border:0;box-shadow:none;display:flex;flex-direction:column;gap:var(--pf-gap);overflow:visible;}
+
+/* Appropriate Chaos: the Open all / Close all buttons stay readable on hover (ink with paper text). */
+.pf-look-appropriatechaos>.pf-controls>.pf-ctl{background:#f8f0ea;border:3px solid #1f1f1c;color:#1f1f1c;font-family:var(--font-ui,"Atkinson Hyperlegible",system-ui,sans-serif);font-weight:700;}
+.pf-look-appropriatechaos>.pf-controls>.pf-ctl:hover{background:#1f1f1c;color:#f8f0ea;}
 
 /*=== Look: Dark is Boxed on a dark surface, whatever the page does ===*/
 :where(.pf-look-dark){--pf-bg:#1b1b2b;--pf-border:#3b3b55;--pf-fg:#f2f4ff;--pf-head-bg:#26263a;--pf-tint:24%;color-scheme:dark;}

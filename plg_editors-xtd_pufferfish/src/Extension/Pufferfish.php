@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.13.0
+ * @version     0.13.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -47,12 +47,12 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
     protected $autoloadLanguage = true;
 
-    /** Most articles the finder lists at once. */
-    private const SEARCH_LIMIT = 25;
+    /** Articles per page in the chooser. */
+    private const SEARCH_LIMIT = 20;
 
     /** Strings the script reads with Joomla.Text._() (English fallbacks live in the script). Kept in step with the language file by tests. */
     public const JS_STRINGS = [
-        'TITLE', 'CLOSE', 'INTRO', 'TYPE', 'TYPE_ACCORDION', 'TYPE_TABS', 'TYPE_TIP', 'SEC_TIP', 'TIP_WORD', 'TIP_WORD_HINT', 'TIP_TEXT', 'TIP_TEXT_HINT', 'TIP_FROM', 'TIP_FROM_HINT', 'TIP_POS', 'TIP_POS_TOP', 'TIP_POS_BOTTOM', 'TIP_POS_START', 'TIP_POS_END', 'TIP_CLICK', 'TIP_CLICK_HINT', 'ERR_TIPWORD', 'ERR_TIPTEXT', 'ERR_TIPFROM', 'ERR_TIPBOTH', 'FIND', 'FIND_PLACEHOLDER', 'FIND_AS', 'FIND_AS_ID', 'FIND_AS_ALIAS', 'FIND_LOADING', 'FIND_NONE', 'FIND_FAILED', 'FIND_UNPUBLISHED', 'FIND_ARCHIVED', 'FIND_SET', 'TIP_FIRST', 'SEC_PANELS', 'SEC_BLOCK', 'SEC_STYLE',
+        'TITLE', 'CLOSE', 'INTRO', 'TYPE', 'TYPE_ACCORDION', 'TYPE_TABS', 'TYPE_TIP', 'SEC_TIP', 'TIP_WORD', 'TIP_WORD_HINT', 'TIP_TEXT', 'TIP_TEXT_HINT', 'TIP_FROM', 'TIP_FROM_HINT', 'TIP_POS', 'TIP_POS_TOP', 'TIP_POS_BOTTOM', 'TIP_POS_START', 'TIP_POS_END', 'TIP_CLICK', 'TIP_CLICK_HINT', 'ERR_TIPWORD', 'ERR_TIPTEXT', 'ERR_TIPFROM', 'ERR_TIPBOTH', 'FIND', 'FIND_PLACEHOLDER', 'FIND_AS', 'FIND_AS_ID', 'FIND_AS_ALIAS', 'FIND_LOADING', 'FIND_NONE', 'FIND_FAILED', 'FIND_SET', 'PICK_TITLE', 'PICK_SEARCH', 'PICK_COL_TITLE', 'PICK_COL_CATEGORY', 'PICK_COL_STATUS', 'PICK_COL_MODIFIED', 'PICK_COL_ID', 'PICK_PUBLISHED', 'PICK_UNPUBLISHED', 'PICK_ARCHIVED', 'PICK_RANGE', 'PICK_PREV', 'PICK_NEXT', 'PICK_SELECT', 'TIP_FIRST', 'SEC_PANELS', 'SEC_BLOCK', 'SEC_STYLE',
         'SEC_BEHAVIOR', 'SECTION_DEFAULT', 'PANEL_TITLE', 'TAB_TITLE', 'TITLE_HINT', 'PANEL_ID', 'PANEL_ID_HINT',
         'PANEL_ACCENT', 'PANEL_OPEN', 'ADD_PANEL', 'ADD_TAB', 'UPDATE_PANEL', 'UPDATE_TAB', 'CANCEL_EDIT', 'EDIT',
         'REMOVE', 'MOVE_UP', 'MOVE_DOWN', 'OPEN_MARK', 'LIST_EMPTY', 'NAME', 'NAME_HINT', 'LOOK', 'SITE_DEFAULT',
@@ -88,7 +88,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
         $wa->registerAndUseScript(
             'editor-button.pufferfish-insert',
             'media/plg_editors_xtd_pufferfish/js/insert.min.js',
-            ['version' => '0.13.0'],
+            ['version' => '0.13.1'],
             ['type' => 'module'],
             ['editors']
         );
@@ -115,8 +115,9 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
     }
 
     /**
-     * Article search for the popup's finder. Empty query: the most recently changed. A number also matches that id.
-     * Read only. Same query as the Chaos Filet button's finder.
+     * Article list for the popup's chooser: search, sort and pages, like Joomla's own article chooser. Read only.
+     * Query: q (title, alias or id), sort (title, category, state, modified, id), dir (asc, desc), page (from 1).
+     * Answer: items, total, page, limit.
      */
     public function onAjaxPufferfishSearch(Event $event): void
     {
@@ -128,27 +129,22 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
             throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
         }
 
-        $q  = mb_substr(trim((string) $this->getApplication()->getInput()->getString('q', '')), 0, 100);
-        $db = $this->getDatabase();
+        $input = $this->getApplication()->getInput();
+        $q     = mb_substr(trim((string) $input->getString('q', '')), 0, 100);
+        $sorts = ['title' => 'a.title', 'category' => 'c.title', 'state' => 'a.state', 'modified' => 'a.modified', 'id' => 'a.id'];
+        $sort  = $sorts[$input->getString('sort', 'modified')] ?? 'a.modified';
+        $dir   = strtolower($input->getString('dir', 'desc')) === 'asc' ? 'ASC' : 'DESC';
+        $page  = max(1, (int) $input->getInt('page', 1));
+        $db    = $this->getDatabase();
 
-        $dupes = $db->createQuery()
-            ->select('COUNT(*)')
-            ->from($db->quoteName('#__content', 'a2'))
-            ->where($db->quoteName('a2.alias') . ' = ' . $db->quoteName('a.alias'))
-            ->where($db->quoteName('a2.state') . ' <> -2');
+        // The same filter for the list and the count.
+        $filter = function ($query) use ($db, $q): void {
+            $query->where($db->quoteName('a.state') . ' IN (0, 1, 2)');
 
-        $query = $db->createQuery()
-            ->select($db->quoteName(['a.id', 'a.title', 'a.alias', 'a.state', 'a.language']))
-            ->select($db->quoteName('c.title', 'category'))
-            ->select($db->quoteName('c.alias', 'category_alias'))
-            ->select('(' . $dupes . ') AS ' . $db->quoteName('alias_count'))
-            ->from($db->quoteName('#__content', 'a'))
-            ->join('LEFT', $db->quoteName('#__categories', 'c'), $db->quoteName('c.id') . ' = ' . $db->quoteName('a.catid'))
-            ->where($db->quoteName('a.state') . ' IN (0, 1, 2)')
-            ->order($db->quoteName('a.modified') . ' DESC')
-            ->setLimit(self::SEARCH_LIMIT);
+            if ($q === '') {
+                return;
+            }
 
-        if ($q !== '') {
             $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
 
             $conditions = [
@@ -165,30 +161,57 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
             }
 
             $query->extendWhere('AND', $conditions, 'OR');
-        }
+        };
 
-        $rows = $db->setQuery($query)->loadAssocList() ?: [];
+        $dupes = $db->createQuery()
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__content', 'a2'))
+            ->where($db->quoteName('a2.alias') . ' = ' . $db->quoteName('a.alias'))
+            ->where($db->quoteName('a2.state') . ' <> -2');
 
-        $results = array_map(static fn (array $r): array => [
+        $query = $db->createQuery()
+            ->select($db->quoteName(['a.id', 'a.title', 'a.alias', 'a.state', 'a.language', 'a.modified']))
+            ->select($db->quoteName('c.title', 'category'))
+            ->select($db->quoteName('c.alias', 'category_alias'))
+            ->select('(' . $dupes . ') AS ' . $db->quoteName('alias_count'))
+            ->from($db->quoteName('#__content', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c'), $db->quoteName('c.id') . ' = ' . $db->quoteName('a.catid'))
+            ->order($sort . ' ' . $dir)
+            ->order($db->quoteName('a.id') . ' DESC')
+            ->setLimit(self::SEARCH_LIMIT, ($page - 1) * self::SEARCH_LIMIT);
+        $filter($query);
+
+        $count = $db->createQuery()
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__content', 'a'));
+        $filter($count);
+
+        $total = (int) $db->setQuery($count)->loadResult();
+        $rows  = $db->setQuery($query)->loadAssocList() ?: [];
+
+        $items = array_map(static fn (array $r): array => [
             'id'             => (int) $r['id'],
             'title'          => (string) $r['title'],
             'alias'          => (string) $r['alias'],
             'state'          => (int) $r['state'],
             'language'       => (string) $r['language'],
+            'modified'       => (string) ($r['modified'] ?? ''),
             'category'       => (string) ($r['category'] ?? ''),
             'category_alias' => (string) ($r['category_alias'] ?? ''),
             'alias_unique'   => (int) $r['alias_count'] <= 1,
         ], $rows);
 
-        // com_ajax sends the list of results, so the answer is data[0] (the same shape the Chaos Filet finder reads).
+        $result = ['items' => $items, 'total' => $total, 'page' => $page, 'limit' => self::SEARCH_LIMIT];
+
+        // com_ajax sends the list of results, so the answer is data[0].
         if ($event instanceof ResultAwareInterface) {
-            $event->addResult($results);
+            $event->addResult($result);
 
             return;
         }
 
         $all   = $event->getArgument('result') ?: [];
-        $all[] = $results;
+        $all[] = $result;
         $event->setArgument('result', $all);
     }
 

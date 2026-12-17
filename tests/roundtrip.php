@@ -11,7 +11,7 @@ $out = [];
 foreach ($in as $html) {
     $r    = (new TagParser())->parse($html);
     $rend = new Renderer([], fn (string $c, array $a): string => '[' . $c . ($a ? ':' . implode(',', $a) : '') . ']');
-    $page = $rend->render($r['parts'], 'html');
+    $page = $rend->render($r['found'] ? $r['parts'] : [$html], 'html');
     $codes = array_map(fn ($n) => $n['code'], $r['notes']);
     $titles = [];
     preg_match_all('/class="pf-(?:title)">(.*?)<\/span>/s', $page, $m);

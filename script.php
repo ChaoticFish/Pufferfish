@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  pkg_pufferfish
- * @version     0.13.0
+ * @version     0.13.1
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  *
@@ -224,7 +224,7 @@ return new class () implements ServiceProviderInterface {
                     $this->db->setQuery($update)->execute();
                 }
 
-                /** 0.13.0: the Chaos look became Clean Chaos. A saved settings value of chaos would show as the first choice in the form, so it is renamed here. */
+                /** 0.13.1: the Chaos look became Clean Chaos. A saved settings value of chaos would show as the first choice in the form, so it is renamed here. */
                 private function renameChaosLook(): void
                 {
                     $query = $this->query()

@@ -81,6 +81,23 @@ const hook = (p) => p.evaluate(() => {
     ok(await exp(p, 'bb-btn') === 'true', 'a link to a panel header (Wayfin id) opens the panel');
     await p.evaluate(() => { location.hash = '#deepanchor'; }); await sleep(400);
     ok(await exp(p, 'bs2-btn') === 'true', 'a link to an anchor inside a closed panel opens it');
+    // a click on a link to a panel: ours wins over a template's smooth scroll, and the block's offset is honored
+    await p.evaluate(() => {
+      document.head.insertAdjacentHTML('beforeend', '<style>[id]{scroll-margin-top:72px}</style>');
+      document.getElementById('bm').style.setProperty('--pf-offset', '300px'); document.getElementById('bm').classList.add('pf-offs');
+      document.body.insertAdjacentHTML('afterbegin', '<a id="lk" href="#bc">go</a>');
+      document.body.insertAdjacentHTML('beforeend', '<div style="height:3000px"></div>');
+      document.getElementById('lk').addEventListener('click', (e) => { e.preventDefault(); window.scrollTo(0, document.getElementById('bc').getBoundingClientRect().top + window.scrollY); });
+      window.scrollTo(0, 0);
+    });
+    await p.evaluate(() => { history.replaceState(null, '', location.pathname); });
+    await p.click('#lk'); await sleep(900);
+    ok(await exp(p, 'bc-btn') === 'true', 'a click on a link to a panel opens it');
+    const topAt = await p.evaluate(() => Math.round(document.getElementById('bc-btn').getBoundingClientRect().top));
+    ok(topAt >= 295 && topAt <= 305, 'the link click leaves the block offset above the header, past a template scroll script', topAt);
+    ok(await p.evaluate(() => location.hash) === '#bc', 'the link click puts the panel in the address');
+    ok(await p.evaluate(() => getComputedStyle(document.getElementById('bc-btn')).scrollMarginTop) === '300px', 'the block offset beats a template [id] scroll margin');
+    ok(await p.evaluate(() => getComputedStyle(document.getElementById('bs1-btn')).scrollMarginTop) === '72px', 'a block without an offset leaves the template scroll margin alone');
     await ctx.close();
   }
 

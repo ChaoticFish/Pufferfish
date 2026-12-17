@@ -142,10 +142,15 @@ t_true(strpos(html(sprintf($base, ':open=9')), '[BAD_OPEN:9]') !== false, 'open=
 t_true(strpos(html('{accordion|line}{panel A}x{/accordion}'), 'pf-look-line pf-depth-1') !== false, 'line look');
 t_true(strpos(html('{accordion|line}{panel A}x{/accordion}'), 'pf-ico-plus') !== false, 'line look defaults to plus icon');
 t_true(strpos(html('{accordion|simple}{panel A}x{/accordion}'), 'pf-ico-chevron') !== false, 'simple keeps chevron');
-foreach (['cards', 'pills', 'chaos', 'dark', 'bare'] as $lk) {
+foreach (['cards', 'pills', 'cleanchaos', 'appropriatechaos', 'dark', 'bare'] as $lk) {
     t_true(strpos(html('{accordion|' . $lk . '}{panel A}x{/accordion}'), 'pf-look-' . $lk . ' pf-depth-1') !== false, 'look ' . $lk . ' exists for accordions');
     t_true(strpos(html('{tabs|' . $lk . '}{tab A}x{/tabs}'), 'pf-look-' . $lk . ' pf-depth-1') !== false, 'look ' . $lk . ' exists for tabs');
 }
+t_true(strpos(html('{accordion|chaos}{panel A}x{/accordion}'), 'pf-look-cleanchaos pf-depth-1 pf-look-chaos') !== false, 'old name chaos still works and keeps its old class');
+t_true(strpos(html('{tabs|chaotic}{tab A}x{/tabs}'), 'pf-look-cleanchaos') !== false, 'old name chaotic is an alias');
+t_true(strpos(html('{accordion}{panel A}x{/accordion}', ['look' => 'chaos']), 'pf-look-cleanchaos') !== false, 'a saved look of chaos becomes Clean Chaos');
+t_true(strpos(html('{accordion|CleanChaos}{panel A}x{/accordion}'), 'pf-look-cleanchaos') !== false, 'look names are not case sensitive');
+t_true(strpos(html('{accordion|appropriatechaos}{panel A}x{/accordion}'), 'pf-look-chaos') === false, 'Appropriate Chaos does not wear the old class');
 t_true(strpos(html('{accordion|nope}{panel A}x{/accordion}'), '[BAD_STYLE:nope]') !== false, 'unknown look noted');
 t_true(strpos(html('{accordion|line}{panel A}{accordion}{panel B}x{/accordion}{/accordion}'), 'pf-look-line pf-depth-2') !== false, 'inner block inherits the parent look');
 t_true(strpos(html('{accordion|line}{panel A}{accordion|simple}{panel B}x{/accordion}{/accordion}'), 'pf-look-simple pf-depth-2') !== false, 'inner block can name its own look');
@@ -164,7 +169,37 @@ t_true(strpos(html('{accordion:class="x\" onmouseover=\"y"}{panel A}z{/accordion
 t_true(strpos(html('{accordion}{panel A|id="x y"}z{/accordion}'), '[BAD_ID') !== false, 'bad panel id noted');
 t_true(strpos(html('{accordion:h=9}{panel A}z{/accordion}'), '<h3 class="pf-head">') !== false, 'bad heading level falls back');
 t_true(strpos(html('{accordion:density=huge}{panel A}z{/accordion}'), '[BAD_VALUE:density,huge]') !== false, 'bad density noted');
-t_true(strpos(html('{accordion:iconpos=left}{panel A}z{/accordion}'), '[NOT_YET:iconpos]') !== false, 'later options noted');
+t_true(strpos(html('{accordion:iconpos=left}{panel A}z{/accordion}'), '[BAD_VALUE:iconpos,left]') !== false, 'bad icon position noted');
+// Stage 8: icons
+t_true(strpos(html('{accordion:icon=fish}{panel A}z{/accordion}'), 'pf-ico-fish') !== false, 'fish icon set');
+t_true(strpos(html('{accordion}{panel A}z{/accordion}'), 'pf-icopos-start') === false && strpos(html('{accordion}{panel A}z{/accordion}'), 'pf-norot') === false, 'icon at the end and rotating by default');
+t_true(strpos(html('{accordion:iconpos=start}{panel A}z{/accordion}'), 'pf-icopos-start') !== false, 'icon position start');
+t_true(strpos(html('{accordion:norotate}{panel A}z{/accordion}'), 'pf-norot') !== false && strpos(html('{accordion:rotate=off}{panel A}z{/accordion}'), 'pf-norot') !== false, 'rotate off, both spellings');
+$fa = html('{accordion:icon="fa-solid fa-star"}{panel A}z{/accordion}');
+t_true(strpos($fa, 'pf-ico-fa') !== false && strpos($fa, '<i class="fa-solid fa-star pf-ic-c"></i>') !== false && strpos($fa, 'pf-ic-o') === false, 'FontAwesome icon, one class set');
+$fa2 = html('{accordion:icon="fa-solid fa-plus",iconopen="fa-solid fa-minus"}{panel A}z{/accordion}');
+t_true(strpos($fa2, 'pf-ico-two') !== false && strpos($fa2, 'fa-solid fa-minus pf-ic-o') !== false, 'FontAwesome open twin');
+t_true(strpos(html('{accordion:icon="fa-solid fa-star\" onclick=\"x"}{panel A}z{/accordion}'), '<i ') === false, 'FontAwesome value cannot inject attributes');
+t_true(strpos(html('{accordion:icon="star fa-x"}{panel A}z{/accordion}'), '[BAD_VALUE:icon,star fa-x]') !== false, 'icon value must start with fa');
+$img = html('{accordion:icon=img:images/icons/a b.svg}{panel A}z{/accordion}');
+t_true(strpos($img, 'pf-ico-img') !== false && strpos($img, 'pf-ico-mask') !== false && strpos($img, '--pf-img-c:url(/images/icons/a%20b.svg)') !== false && strpos($img, '&quot;') === false, 'custom svg image uses the mask and an encoded path');
+$img2 = html('{accordion:icon=img:images/a.png,iconopen=img:images/b.webp}{panel A}z{/accordion}');
+t_true(strpos($img2, 'pf-ico-two') !== false && strpos($img2, 'pf-ico-mask') === false && strpos($img2, '--pf-img-o:url(/images/b.webp)') !== false, 'custom open image, no mask for png');
+t_true(strpos(html('{accordion:icon=img:images/../secret.svg}{panel A}z{/accordion}'), '[BAD_VALUE:icon') !== false, 'image path cannot climb out of images');
+t_true(strpos(html('{accordion:icon=img:media/a.svg}{panel A}z{/accordion}'), '[BAD_VALUE:icon') !== false, 'image path must start in images');
+t_true(strpos(html('{accordion:icon=img:images/a.php}{panel A}z{/accordion}'), '[BAD_VALUE:icon') !== false, 'image extension checked');
+t_true(strpos(html('{accordion:icon=fish,iconopen=img:images/a.svg}{panel A}z{/accordion}'), '[BAD_VALUE:iconopen') !== false, 'open twin needs a custom icon');
+t_true(strpos(html('{accordion:icon=img:images/a.svg,iconopen="fa-solid fa-minus"}{panel A}z{/accordion}'), '[BAD_VALUE:iconopen') !== false, 'open twin must be the same kind');
+t_true(strpos(html('{tabs:icon=fish,iconpos=start}{tab A}z{/tabs}'), 'pf-ico-fish pf-icopos-start') !== false, 'tabs take icon and position too');
+// Stage 8: scroll offset
+t_true(strpos(html('{accordion:offset=120}{panel A}z{/accordion}'), '--pf-offset:120px') !== false, 'scroll offset option');
+t_true(strpos(html('{accordion:offset=900}{panel A}z{/accordion}'), '[BAD_VALUE:offset,900]') !== false && strpos(html('{accordion:offset=900}{panel A}z{/accordion}'), '--pf-offset') === false, 'offset above 500 refused');
+t_true(strpos(html('{accordion:offset=120}{panel A}z{/accordion}'), 'pf-offs') !== false, 'a block with an offset carries the class that turns it on');
+t_true(strpos(html('{accordion:offset=0}{panel A}z{/accordion}'), 'pf-offs') !== false, 'offset=0 is an offset (it beats a template margin)');
+t_true(strpos(html('{accordion}{panel A}z{/accordion}'), 'pf-offs') === false, 'no offset, no class: a template scroll margin is left alone');
+t_true(strpos(html('{tabs}{tab A}z{/tabs}', ['offset' => 80]), 'pf-offs') !== false && strpos(html('{accordion}{panel A}z{/accordion}', ['offset' => 80]), 'pf-offs') !== false, 'the site default offset turns it on too');
+t_true(strpos(html('{accordion:offset=900}{panel A}z{/accordion}'), 'pf-offs') === false, 'a refused offset does not turn it on');
+t_true(strpos(html('{accordion:offset=12px}{panel A}z{/accordion}'), '[BAD_VALUE:offset,12px]') !== false, 'offset takes plain pixels only');
 // Stage 6: Wayfin
 $w = html('{accordion a1:wayfin=off}{panel A}z{/accordion}');
 t_true(strpos($w, 'data-wayfin-ignore') !== false && strpos($w, 'data-wayfin-heed') === false, 'wayfin=off keeps an accordion out of the menu');
@@ -353,5 +388,40 @@ t_eq(count($r['parts'][0]->items[0]->parts), 1, 'image-only panel keeps its body
 // --- Accent helper
 t_eq(Renderer::accentCss('TEAL'), 'var(--cf-teal,#05b5c3)', 'accent helper');
 t_eq(Renderer::accentCss('red'), '', 'accent helper rejects other names');
+
+// --- Reveal speeds (0.10)
+$out = html('{accordion a:slidespeed=400,fadespeed=0}{panel One}x{/accordion}');
+t_true(strpos($out, '--pf-slide:400ms') !== false && strpos($out, '--pf-fade:0ms') !== false, 'slidespeed and fadespeed become custom properties');
+$out = html('{accordion a:slidespeed=5000}{panel One}x{/accordion}');
+t_true(strpos($out, '--pf-slide') === false && strpos($out, '[BAD_VALUE:slidespeed,5000]') !== false, 'a speed over 2000 is refused with a note');
+$out = html('{accordion a:fadespeed=fast}{panel One}x{/accordion}');
+t_true(strpos($out, '--pf-fade') === false && strpos($out, '[BAD_VALUE:fadespeed,fast]') !== false, 'a non-numeric speed is refused with a note');
+$out = html('{accordion a}{panel One}x{/accordion}');
+t_true(strpos($out, '--pf-slide') === false && strpos($out, '--pf-fade') === false, 'no speed in the tag, none in the markup');
+$out = html('{tabs t:fadespeed=300}{tab One}x{/tabs}');
+t_true(strpos($out, '--pf-fade:300ms') !== false, 'tabs take fadespeed too');
+
+// --- Pause media (0.10)
+t_true(strpos(html('{accordion a}{panel One}x{/accordion}'), 'data-pf-nopause') === false, 'pause is the default');
+t_true(strpos(html('{accordion a:nopause}{panel One}x{/accordion}'), 'data-pf-nopause="1"') !== false, 'nopause turns it off for the block');
+t_true(strpos(html('{accordion a}{panel One}x{/accordion}', ['pause_media' => false]), 'data-pf-nopause="1"') !== false, 'the site setting turns it off');
+t_true(strpos(html('{accordion a:pause}{panel One}x{/accordion}', ['pause_media' => false]), 'data-pf-nopause') === false, 'pause turns it back on for a block');
+
+// --- Style block mode for a strict Content-Security-Policy (0.10)
+$tag = '{accordion a:accent=teal,icon=img:images/x.svg,slidespeed=300}{panel One|accent=orange}x{/accordion}';
+$out = html($tag);
+t_true(strpos($out, ' style="') !== false, 'attribute mode writes style attributes');
+$rend = renderer(['style_mode' => 'sheet']);
+$r    = parse($tag);
+$out  = $rend->render($r['parts'], 'html');
+$sheet = $rend->styleSheet();
+t_true(strpos($out, ' style=') === false, 'sheet mode writes no style attribute');
+t_true(preg_match_all('/data-pf-s="([0-9a-f]{8})"/', $out, $m) === 2, 'sheet mode marks the block and the panel');
+t_true(strpos($sheet, '--pf-accent:var(--cf-teal,#05b5c3)') !== false && strpos($sheet, '--pf-slide:300ms') !== false && strpos($sheet, '--pf-img-c:url(/images/x.svg)') !== false && strpos($sheet, '--pf-accent:var(--cf-orange,#f77605)') !== false, 'the style block holds every declaration');
+t_true(preg_match('/^(\[data-pf-s="[0-9a-f]{8}"\]\{[^{}]*\})+$/', $sheet) === 1, 'the style block is plain rules');
+t_eq($rend->styleSheet(), '', 'the style block is handed out once');
+$rend2 = renderer(['style_mode' => 'sheet']);
+$out2  = $rend2->render(parse('{tip RTO|Words|accent=teal}')['parts'] ?: ['{tip RTO|Words|accent=teal}'], 'html');
+t_true(strpos($out2, ' style=') === false && strpos($rend2->styleSheet(), '--pf-accent') !== false, 'tips use the style block too');
 
 t_done();

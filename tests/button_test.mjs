@@ -39,6 +39,19 @@ s.opts.accent = 'Teal'; s.opts.class = 'big  wide'; s.opts.label = 'Questions he
 eq(buildTag(s).text.split('\n')[0], '{accordion faq:multi,open=all,h=4,density=roomy,round=pill,icon=plus,accent=teal,class="big wide",label="Questions here",anim=fade,remember,nohash,numbered,controls,nocopylink,print=off|line}', 'accordion head with every option');
 ok(buildTag(s).text.endsWith('{/accordion faq}'), 'named close tag');
 
+// Stage 8 options
+s = defaultState('accordion');
+s.opts.icon = 'fish'; s.opts.iconpos = 'start'; s.opts.rotate = 'off'; s.opts.offset = '80';
+eq(buildTag(s).text.split('\n')[0], '{accordion:icon=fish,iconpos=start,offset=80,norotate}', 'icon set, position, offset and rotate off');
+s = defaultState('accordion'); s.opts.iconcustom = 'fa-solid  fa-star'; s.opts.icon = 'plus';
+eq(buildTag(s).text.split('\n')[0], '{accordion:icon="fa-solid fa-star"}', 'custom FontAwesome icon replaces the select');
+s = defaultState('tabs'); s.opts.iconcustom = 'img:images/icons/a b.svg'; s.opts.rotate = 'on';
+eq(buildTag(s).text.split('\n')[0], '{tabs:icon="img:images/icons/a b.svg",rotate}', 'custom image icon, rotate on');
+s = defaultState('accordion'); s.opts.iconcustom = 'star'; s.opts.offset = '900';
+ok(buildTag(s).errors.iconcustom && buildTag(s).errors.offset && buildTag(s).text.split('\n')[0] === '{accordion}', 'bad custom icon and offset are refused and left out');
+s = defaultState('accordion'); s.opts.iconcustom = 'img:images/../x.svg';
+ok(buildTag(s).errors.iconcustom, 'image path cannot climb out of images');
+
 s = defaultState('tabs');
 s.opts.mode = 'multi'; s.opts.open = 'all'; s.opts.pos = 'start'; s.opts.align = 'center'; s.opts.manual = true; s.opts.phone = 'menu'; s.opts.bp = '600';
 eq(buildTag(s).text.split('\n')[0], '{tabs:pos=start,align=center,manual,phone=menu,bp=600}', 'tabs options; accordion-only ones are dropped');
@@ -111,10 +124,12 @@ const mk = (f) => { const st = defaultState('accordion'); f(st); cases.push(st);
 mk(() => {});
 mk((st) => { st.type = 'tabs'; });
 mk((st) => { st.type = 'tabs'; st.name = 'specs'; st.look = 'pills'; st.opts = { ...st.opts, pos: 'end', align: 'fill', manual: true, phone: 'scroll', bp: '900', h: '2', density: 'compact', round: 'sm', icon: 'caret', accent: '#abc', class: 'x y', label: 'Specs, all', anim: 'fade', numbered: 'on', remember: 'on', hash: 'on', printOff: true }; st.panels[1].open = true; });
-mk((st) => { st.name = 'faq'; st.look = 'chaos'; st.opts = { ...st.opts, mode: 'multi', open: 'none', h: '5', icon: 'none', accent: 'orange' }; st.panels[0].id = 'one'; st.panels[0].accent = 'purple'; st.panels[2].open = true; });
+mk((st) => { st.name = 'faq'; st.look = 'cleanchaos'; st.opts = { ...st.opts, mode: 'multi', open: 'none', h: '5', icon: 'none', accent: 'orange' }; st.panels[0].id = 'one'; st.panels[0].accent = 'purple'; st.panels[2].open = true; });
 mk((st) => { st.look = 'dark'; st.panels = [{ title: 'Why: because', id: '', accent: '', open: false }, { title: 'Ships | fast', id: 'a-b_c', accent: 'primary', open: true }]; });
 mk((st) => { st.opts = { ...st.opts, mode: 'multi', controls: 'on', copylink: 'on', numbered: 'on', anim: 'fade' }; st.panels[1].badge = 'Almost done'; st.panels[0].badge = 'New'; });
-for (const look of ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare']) for (const type of ['accordion', 'tabs']) mk((st) => { st.type = type; st.look = look; });
+for (const look of ['boxed', 'simple', 'line', 'cards', 'pills', 'cleanchaos', 'appropriatechaos', 'dark', 'bare']) for (const type of ['accordion', 'tabs']) mk((st) => { st.type = type; st.look = look; });
+mk((st) => { st.opts = { ...st.opts, anim: 'sparkles' }; });
+mk((st) => { st.type = 'tabs'; st.opts = { ...st.opts, anim: 'sparkles' }; });
 const out = spawnSync('php', [join(here, 'roundtrip.php')], { input: JSON.stringify(cases.map((c) => buildTag(c).html)), encoding: 'utf8' });
 ok(out.status === 0, 'php round trip ran', out.stderr);
 const rt = JSON.parse(out.stdout || '[]');
@@ -127,10 +142,42 @@ rt.forEach((r, i) => {
   eq(r.titles.length, st.panels.length, `round trip ${i}: every section found`);
 });
 eq(rt[2].html.includes('pf-pos-end') && rt[2].html.includes('data-pf-phone="scroll"') && rt[2].html.includes('data-pf-bp="900"') && rt[2].html.includes('data-pf-manual'), true, 'round trip: tab options reach the markup');
+ok(rt[24].html.includes('data-pf-anim="sparkles"') && rt[25].html.includes('data-pf-anim="sparkles"'), 'round trip: sparkles reaches the markup, for both types');
 ok(rt[3].html.includes('pf-look-chaos') && rt[3].html.includes('data-pf-multi'), 'round trip: accordion options reach the markup');
 ok(rt[5].html.includes('pf-controls') && rt[5].html.includes('data-pf-copylink') && rt[5].html.includes('pf-numbered') && rt[5].html.includes('data-pf-anim="fade"') && rt[5].html.includes('<span class="pf-badge">Almost done</span>'), 'round trip: Stage 4 options and badges reach the markup');
 ok(rt[2].html.includes('data-pf-remember') && rt[2].html.includes('data-pf-hash') && rt[2].html.includes('pf-numbered') && rt[2].html.includes('data-pf-anim="fade"'), 'round trip: tabs take the Stage 4 flags');
 ok(rt[4].titles.includes('Ships | fast'), 'round trip: escaped bar comes back as a bar', JSON.stringify(rt[4].titles));
+
+// Stage 9: the tooltip type
+{
+  const tipState = (o) => { const st = defaultState('tip'); st.tip = { ...st.tip, ...o }; return st; };
+  eq(buildTag(defaultState('tip')).text, '', 'a tooltip with nothing typed inserts nothing');
+  eq(buildTag(tipState({ word: 'RTO' })).text, '', 'a word with no text inserts nothing');
+  eq(buildTag(tipState({ word: 'RTO', text: 'Recovery time objective' })).text, '{tip RTO|Recovery time objective}', 'word and text');
+  eq(buildTag(tipState({ word: 'RTO', text: 'Recovery time objective', pos: 'bottom', click: true, look: 'dark', accent: 'Orange', class: 'term  big' })).text, '{tip RTO|Recovery time objective|pos=bottom,click,look=dark,accent=orange,class="term big"}', 'all options, in order');
+  eq(buildTag(tipState({ word: 'a|b', text: 'x | y' })).text, '{tip a\\|b|x \\| y}', 'bars in the word and text are escaped');
+  eq(buildTag(tipState({ word: 'RTO', from: 'glossary/rto:excerpt' })).text, '{tip RTO|from=glossary/rto:excerpt}', 'text from an article');
+  eq(buildTag(tipState({ word: 'RTO', from: 'glossary/rto', pos: 'top', look: 'cleanchaos' })).text, '{tip RTO|from=glossary/rto,pos=top,look=cleanchaos}', 'article tips take options after from=');
+  eq(buildTag(tipState({ word: 'RTO', text: 'Pop', look: 'bubble' })).text, '{tip RTO|Pop|look=bubble}', 'the bubble look is a tip look');
+  eq(buildTag(tipState({ word: 'RTO', text: 'x', look: 'nope' })).text, '{tip RTO|x}', 'an unknown tip look is left out');
+  ok(buildTag(tipState({ word: 'RTO', text: 'x', from: '12' })).errors.tipboth && buildTag(tipState({ word: 'RTO', text: 'x', from: '12' })).text === '', 'text and an article together are an error');
+  ok(buildTag(tipState({ word: 'RTO', from: 'a b' })).errors.tipfrom, 'a bad article reference is an error');
+  ok(buildTag(tipState({ word: 'R{TO', text: 'x' })).errors.tipword, 'braces in the word are an error');
+  ok(buildTag(tipState({ word: 'RTO', text: 'x {y}' })).errors.tiptext, 'braces in the text are an error');
+  ok(buildTag(tipState({ word: 'RTO', text: 'x', accent: 'nope' })).errors.accent && buildTag(tipState({ word: 'RTO', text: 'x', accent: 'nope' })).text === '{tip RTO|x}', 'a bad accent is left out, with an error');
+  ok(buildTag(tipState({ word: 'RTO', text: 'See <a href="/g">the glossary</a>' })).html === '{tip RTO|See &lt;a href="/g"&gt;the glossary&lt;/a&gt;}', 'markup in the text is escaped for the editor');
+  const tipCases = [
+    tipState({ word: 'RTO', text: 'Recovery time objective' }),
+    tipState({ word: 'RTO', text: 'See <a href="/glossary#rto">the glossary</a>', pos: 'end', look: 'cards' }),
+    tipState({ word: 'a|b', text: 'x | y', click: true, accent: 'teal', class: 'term' }),
+  ];
+  const tout = spawnSync('php', [join(here, 'roundtrip.php')], { input: JSON.stringify(tipCases.map((c) => buildTag(c).html)), encoding: 'utf8' });
+  const trt = JSON.parse(tout.stdout || '[]');
+  ok(trt.length === 3 && trt.every((r) => r.notes.length === 0 && !r.bracket), 'tip round trip: parsed with no notes', tout.stderr);
+  ok(trt[0].html.includes('data-pf-tip="tip"') && trt[0].html.includes('>Recovery time objective</span>'), 'tip round trip: a tooltip');
+  ok(trt[1].html.includes('data-pf-tip="toggle"') && trt[1].html.includes('<a href="/glossary#rto">the glossary</a>') && trt[1].html.includes('pf-tl-cards') && trt[1].html.includes('pf-tp-end'), 'tip round trip: a link makes a toggletip, with look and side');
+  ok(trt[2].html.includes('>a|b</button>') && trt[2].html.includes('x | y') && trt[2].html.includes('data-pf-tip="toggle"') && trt[2].html.includes('term'), 'tip round trip: escaped bars come back, click and class apply');
+}
 
 // strings: the script's English list, the PHP list handed to Joomla.Text, and the language file agree
 const jsKeys = [...src.match(/const EN = \{\n([\s\S]*?)\n\};/)[1].matchAll(/^  ([A-Z_]+):/gm)].map((m) => m[1]).sort();

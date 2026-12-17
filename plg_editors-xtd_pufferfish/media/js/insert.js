@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.13.0 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.13.1 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -36,7 +36,7 @@ const EN = {
   ERR_TIPTEXT: "The text can't contain { or }.",
   ERR_TIPFROM: 'Use an id, alias, or category-alias/article-alias, then optionally : and fields.',
   ERR_TIPBOTH: 'Use the tip text or an article, not both. Nothing is inserted until one is empty.',
-  FIND: 'Find an article',
+  FIND: 'Choose an article…',
   FIND_PLACEHOLDER: 'Title, alias, or id',
   FIND_AS: 'Fill in as',
   FIND_AS_ID: 'Id',
@@ -44,9 +44,21 @@ const EN = {
   FIND_LOADING: 'Searching…',
   FIND_NONE: 'No articles found.',
   FIND_FAILED: "Couldn't search. You can still type the reference.",
-  FIND_UNPUBLISHED: 'Unpublished',
-  FIND_ARCHIVED: 'Archived',
   FIND_SET: 'Filled in: %s',
+  PICK_TITLE: 'Select an article',
+  PICK_SEARCH: 'Search by title, alias, or id',
+  PICK_COL_TITLE: 'Title',
+  PICK_COL_CATEGORY: 'Category',
+  PICK_COL_STATUS: 'Status',
+  PICK_COL_MODIFIED: 'Last modified',
+  PICK_COL_ID: 'ID',
+  PICK_PUBLISHED: 'Published',
+  PICK_UNPUBLISHED: 'Unpublished',
+  PICK_ARCHIVED: 'Archived',
+  PICK_RANGE: '%1 to %2 of %3',
+  PICK_PREV: 'Previous',
+  PICK_NEXT: 'Next',
+  PICK_SELECT: 'Select',
   TIP_FIRST: 'Type the word and its tip text (or an article) first.',
   SEC_PANELS: 'Sections',
   SEC_BLOCK: 'Block',
@@ -424,14 +436,17 @@ const CSS_TEXT = `.pfp{background:var(--bs-body-bg,var(--body-bg,#fff));border:1
 .pfp-x:hover,.pfp-x:focus-visible{background:var(--bs-tertiary-bg,var(--tertiary-bg,rgba(0,0,0,.06)));opacity:1}
 .pfp-body{display:flex;flex:1;flex-direction:column;gap:.75rem;min-height:0;overflow-y:auto;padding:0 1.25rem 1rem}
 .pfp-note{background:var(--bs-warning-bg-subtle,var(--warning-bg-subtle,#fff3cd));border-radius:6px;color:var(--bs-warning-text-emphasis,var(--warning-text-emphasis,#664d03));font-size:.88em;margin:0;padding:.6rem .8rem}
-.pfp-find{margin-top:.35rem}
-.pfp-find>summary{cursor:pointer;font-size:.85em}
-.pfp-find-row{display:flex;gap:6px;margin:.35rem 0}
-.pfp-find-row select{flex:0 0 7rem}
-.pfp-found{list-style:none;margin:0;max-height:11rem;overflow:auto;padding:0}
-.pfp-found-btn{background:none;border:1px solid transparent;border-radius:4px;color:inherit;cursor:pointer;display:block;padding:.3rem .5rem;text-align:start;width:100%}
-.pfp-found-btn:hover,.pfp-found-btn:focus-visible{border-color:var(--bs-border-color,var(--border-color,#ccc))}
-.pfp-found-title{display:block;font-weight:600}
+.pfp-find{align-items:center;display:flex;flex-wrap:wrap;gap:6px;margin-top:.35rem}
+.pfp-find select{flex:0 0 6rem;width:auto}
+.pfp-pick{max-width:860px}
+.pfp-tablewrap{max-height:50vh;overflow:auto}
+.pfp-table{border-collapse:collapse;width:100%}
+.pfp-table th,.pfp-table td{border-bottom:1px solid var(--bs-border-color,var(--border-color,#ccc));padding:.35rem .5rem;text-align:start;vertical-align:top}
+.pfp-table th[aria-sort=ascending]>button::after{content:" ▲"}
+.pfp-table th[aria-sort=descending]>button::after{content:" ▼"}
+.pfp-sortbtn{background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-weight:600;padding:0}
+.pfp-pager{align-items:center;display:flex;gap:12px;justify-content:space-between;margin-top:.5rem}
+.pfp-found-btn{background:none;border:0;color:var(--bs-link-color,var(--link-color,#0d6efd));cursor:pointer;display:block;font:inherit;padding:0;text-align:start;text-decoration:underline}
 .pfp-hint{color:var(--bs-secondary-color,var(--secondary-color,#6c757d));font-size:.85em;margin:0}
 .pfp-sec{background:none;border:1px solid var(--bs-border-color,var(--border-color,#dee2e6));border-radius:6px;margin:0;padding:0}
 .pfp-sec>summary{align-items:center;color:inherit;cursor:pointer;display:flex;font-size:.95em;font-weight:600;gap:.5rem;list-style:none;padding:.65rem .9rem;user-select:none}
@@ -522,55 +537,107 @@ function articleRef(a, mode) {
   return String(a.id);
 }
 
+/** The article chooser: a dialog with a search box, a table you can sort by clicking a heading, and pages. Resolves with the article picked, or null. */
+function articlePicker() {
+  return new Promise((resolve) => {
+    const st = { q: '', sort: 'modified', dir: 'desc', page: 1 };
+    let picked = null;
+    let timer = null;
+    let aborter = null;
+    const titleId = nextId('pt');
+    const search = el('input', { type: 'search', class: 'form-control form-control-sm', id: nextId('ps'), autocomplete: 'off', 'aria-label': t('PICK_SEARCH'), placeholder: t('PICK_SEARCH') });
+    const status = el('p', { class: `${P}-hint`, role: 'status' });
+    const body = el('tbody');
+    const cols = [['title', 'PICK_COL_TITLE'], ['category', 'PICK_COL_CATEGORY'], ['state', 'PICK_COL_STATUS'], ['modified', 'PICK_COL_MODIFIED'], ['id', 'PICK_COL_ID']];
+    const ths = cols.map(([key, label]) => {
+      const b = el('button', { type: 'button', class: `${P}-sortbtn`, text: t(label) });
+      b.addEventListener('click', () => {
+        if (st.sort === key) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+        else { st.sort = key; st.dir = key === 'modified' || key === 'id' ? 'desc' : 'asc'; }
+        st.page = 1;
+        load();
+      });
+      return { key, th: el('th', { scope: 'col' }, b) };
+    });
+    const prev = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: t('PICK_PREV') });
+    const next = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: t('PICK_NEXT') });
+    const range = el('span', { class: `${P}-hint`, role: 'status' });
+    const close = el('button', { type: 'button', class: `${P}-x`, 'aria-label': t('CLOSE'), text: '×' });
+    const dlg = el('dialog', { class: `${P} ${P}-pick`, 'aria-labelledby': titleId },
+      el('div', { class: `${P}-head` }, el('h3', { id: titleId, text: t('PICK_TITLE') }), close),
+      el('div', { class: `${P}-body` }, search, status,
+        el('div', { class: `${P}-tablewrap` }, el('table', { class: `${P}-table` }, el('thead', {}, el('tr', {}, ths.map((x) => x.th))), body)),
+        el('div', { class: `${P}-pager` }, prev, range, next)));
+    const stateName = (n) => (n === 1 ? t('PICK_PUBLISHED') : n === 2 ? t('PICK_ARCHIVED') : t('PICK_UNPUBLISHED'));
+    const render = (d) => {
+      ths.forEach((x) => { if (x.key === st.sort) x.th.setAttribute('aria-sort', st.dir === 'asc' ? 'ascending' : 'descending'); else x.th.removeAttribute('aria-sort'); });
+      body.replaceChildren();
+      const items = Array.isArray(d.items) ? d.items : [];
+      status.textContent = items.length ? '' : t('FIND_NONE');
+      items.forEach((a) => {
+        const sel = el('button', { type: 'button', class: `${P}-found-btn`, text: a.title });
+        sel.addEventListener('click', () => { picked = a; dlg.close(); });
+        body.append(el('tr', {},
+          el('td', {}, sel, el('span', { class: `${P}-hint`, text: a.alias })),
+          el('td', { text: a.category || '' }), el('td', { text: stateName(a.state) }),
+          el('td', { text: String(a.modified || '').slice(0, 10) }), el('td', { text: String(a.id) })));
+      });
+      const total = Number(d.total) || 0;
+      const limit = Number(d.limit) || 20;
+      const from = total ? (st.page - 1) * limit + 1 : 0;
+      range.textContent = t('PICK_RANGE').replace('%1', String(from)).replace('%2', String(Math.min(total, st.page * limit))).replace('%3', String(total));
+      prev.disabled = st.page <= 1;
+      next.disabled = st.page * limit >= total;
+    };
+    const load = () => {
+      if (aborter) aborter.abort();
+      aborter = new AbortController();
+      status.textContent = t('FIND_LOADING');
+      const qs = `q=${encodeURIComponent(st.q)}&sort=${st.sort}&dir=${st.dir}&page=${st.page}`;
+      fetch(`${OPTS.endpoint}&${qs}&${encodeURIComponent(OPTS.token)}=1`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: aborter.signal })
+        .then((r) => r.json().then((j) => { if (!r.ok || j.success === false) throw new Error(j.message || `HTTP ${r.status}`); return j; }))
+        .then((j) => render(Array.isArray(j.data) && j.data[0] && !Array.isArray(j.data[0]) ? j.data[0] : { items: [], total: 0 }))
+        .catch((err) => { if (err.name === 'AbortError') return; body.replaceChildren(); status.textContent = t('FIND_FAILED'); });
+    };
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { st.q = search.value.trim(); st.page = 1; load(); }, 250); });
+    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    prev.addEventListener('click', () => { st.page -= 1; load(); });
+    next.addEventListener('click', () => { st.page += 1; load(); });
+    close.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    // Esc closes only this chooser; the popup under it stays open.
+    dlg.addEventListener('cancel', (e) => e.stopPropagation());
+    dlg.addEventListener('close', () => { if (aborter) aborter.abort(); dlg.remove(); resolve(picked); });
+    (document.querySelector('dialog.pfp[open]') || document.body).append(dlg);
+    dlg.showModal();
+    search.focus();
+    load();
+  });
+}
+
 /**
- * A small "Find an article" box that fills in a reference field. append: add to a comma list (the block's from=);
- * otherwise replace the reference and keep any :fields after it. Returns null when the server gave no search address.
+ * The "Choose an article" button for a reference field: opens the chooser and fills the field with the pick.
+ * append: add to a comma list (the block's from=); otherwise replace the reference and keep any :fields after it.
+ * Returns null when the server gave no search address.
  */
 function finder(target, { append = false } = {}) {
   if (!OPTS.endpoint || !OPTS.token) return null;
-  let timer = null;
-  let aborter = null;
-  const input = el('input', { type: 'search', class: 'form-control form-control-sm', id: nextId('find'), autocomplete: 'off', placeholder: t('FIND_PLACEHOLDER'), 'aria-label': t('FIND') });
+  const btn = el('button', { type: 'button', class: `btn btn-sm btn-outline-secondary ${P}-findbtn`, text: t('FIND') });
   const asSel = el('select', { class: 'form-select form-select-sm', 'aria-label': t('FIND_AS') },
     el('option', { value: 'id', text: t('FIND_AS_ID') }), el('option', { value: 'alias', text: t('FIND_AS_ALIAS') }));
-  const status = el('p', { class: `${P}-hint`, role: 'status' });
-  const results = el('ul', { class: `${P}-found` });
-  const apply = (a) => {
+  const status = el('span', { class: `${P}-hint`, role: 'status' });
+  btn.addEventListener('click', async () => {
+    const a = await articlePicker();
+    if (!a) { btn.focus(); return; }
     const ref = articleRef(a, asSel.value);
     const cur = target.value.trim();
     if (append) target.value = cur ? `${cur},${ref}` : ref;
     else target.value = ref + (cur.includes(':') ? cur.slice(cur.indexOf(':')) : '');
     target.dispatchEvent(new Event('input', { bubbles: true }));
     status.textContent = t('FIND_SET').replace('%s', ref);
-  };
-  const show = (items) => {
-    results.replaceChildren();
-    status.textContent = items.length ? '' : t('FIND_NONE');
-    items.forEach((a) => {
-      const meta = [a.category, `ID ${a.id}`];
-      if (a.state === 0) meta.push(t('FIND_UNPUBLISHED'));
-      if (a.state === 2) meta.push(t('FIND_ARCHIVED'));
-      const b = el('button', { type: 'button', class: `${P}-found-btn` },
-        el('span', { class: `${P}-found-title`, text: a.title }), el('span', { class: `${P}-hint`, text: meta.filter(Boolean).join(' · ') }));
-      b.addEventListener('click', () => apply(a));
-      results.append(el('li', {}, b));
-    });
-  };
-  const run = () => {
-    if (aborter) aborter.abort();
-    aborter = new AbortController();
-    status.textContent = t('FIND_LOADING');
-    fetch(`${OPTS.endpoint}&q=${encodeURIComponent(input.value.trim())}&${encodeURIComponent(OPTS.token)}=1`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: aborter.signal })
-      .then((r) => r.json().then((j) => { if (!r.ok || j.success === false) throw new Error(j.message || `HTTP ${r.status}`); return j; }))
-      .then((j) => show(Array.isArray(j.data) && Array.isArray(j.data[0]) ? j.data[0] : []))
-      .catch((err) => { if (err.name === 'AbortError') return; results.replaceChildren(); status.textContent = t('FIND_FAILED'); });
-  };
-  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250); });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
-  const box = el('details', { class: `${P}-find` }, el('summary', { text: t('FIND') }),
-    el('div', { class: `${P}-find-row` }, input, asSel), status, results);
-  box.addEventListener('toggle', () => { if (box.open && !results.children.length) run(); });
-  return box;
+    btn.focus();
+  });
+  return el('div', { class: `${P}-find` }, btn, asSel, status);
 }
 
 async function copyText(text) {

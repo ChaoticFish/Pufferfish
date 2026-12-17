@@ -23,6 +23,8 @@ BTN = ROOT / 'plg_editors-xtd_pufferfish'
 BTN_JS = BTN / 'media/js/insert.js'
 MEDIA = PLG / 'media'
 JS = MEDIA / 'js/pufferfish.js'
+CHK_JS = MEDIA / 'js/checker.js'
+FX_JS = MEDIA / 'js/fx.js'
 CSS = MEDIA / 'css/pufferfish.css'
 PHP_MIN = '8.2'
 
@@ -51,6 +53,8 @@ def check_versions():
         'pufferfish.css header': header_version(CSS),
         'button plugin xml': xml_version(BTN / 'pufferfish.xml'),
         'insert.js header': header_version(BTN_JS),
+        'checker.js header': header_version(CHK_JS),
+        'fx.js header': header_version(FX_JS),
     }
     m = re.search(r'"version":\s*"([^"]+)"', (MEDIA / 'joomla.asset.json').read_text(encoding='utf-8'))
     found['joomla.asset.json'] = m.group(1) if m else None
@@ -99,12 +103,16 @@ def minify():
          '-o', str(CSS.with_suffix('.min.css').relative_to(ROOT))])
     run(['npx', '--yes', 'terser@5', str(BTN_JS.relative_to(ROOT)), '--compress', '--mangle',
          '--comments', '/^!/', '-o', str(BTN_JS.with_suffix('.min.js').relative_to(ROOT))])
+    run(['npx', '--yes', 'terser@5', str(CHK_JS.relative_to(ROOT)), '--compress', '--mangle',
+         '--comments', '/^!/', '-o', str(CHK_JS.with_suffix('.min.js').relative_to(ROOT))])
+    run(['npx', '--yes', 'terser@5', str(FX_JS.relative_to(ROOT)), '--compress', '--mangle',
+         '--comments', '/^!/', '-o', str(FX_JS.with_suffix('.min.js').relative_to(ROOT))])
     head = re.match(r'/\*!.*?\*/', CSS.read_text(encoding='utf-8'), re.S).group(0)
     mini = CSS.with_suffix('.min.css')
     text = mini.read_text(encoding='utf-8')
     if not text.startswith('/*!'):
         mini.write_text(head + '\n' + text, encoding='utf-8')
-    print('✓ Minified pufferfish.js, pufferfish.css and insert.js')
+    print('✓ Minified pufferfish.js, pufferfish.css, insert.js, checker.js and fx.js')
 
 
 def zip_dir(src, dest):

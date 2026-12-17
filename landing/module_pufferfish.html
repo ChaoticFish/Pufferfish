@@ -1,0 +1,902 @@
+<div class="cf-page">
+
+  <section class="cf-hero text-center">
+    <div class="container">
+      <img src="/images/tools/icons/pufferfish.svg" width="96" height="96" alt="">
+      <p class="cf-eyebrow">Joomla plugin</p>
+      <h1 class="cf-hero-title" data-wayfin-label="Meet Pufferfish">Meet <span class="cf-brush">Pufferfish.<svg class="cf-squiggle" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2,10 Q30,2 55,10 T105,10 T155,10 T195,10" fill="none" stroke-width="4" stroke-linecap="round"/></svg></span></h1>
+      <p class="cf-lede">Puffs up when you poke it.</p>
+      <p class="cf-copy">Accordions, tabs, and tooltips from a few plain tags in your article. Write the panels, pick a look, done. It searches, remembers, deep-links, plays nicely with <a href="/tools/wayfin">Wayfin</a>, and can pull its panels straight from other articles. The live one below is a real Pufferfish. Go on, poke it.</p>
+      <p class="cf-small">Pufferfish works on its own. <a href="/tools/chaos-filet">Chaos Filet</a> and <a href="/tools/wayfin">Wayfin</a> are optional friends, not requirements.</p>
+      <div class="buttons--centered">
+        <a class="button button--secondary" href="/downloads/send/4-cfd-developed/31-plugin-pufferfish">Download free</a>
+        <a class="button" href="#tide-pool">See it puff</a>
+        <a class="button button--secondary" href="/downloads/send/7-training/32-training-pufferfish">Get the cheat sheet (PDF)</a>
+      </div>
+      <p class="cf-meta">Joomla 5 &amp; 6 · PHP 8.2+ · No jQuery, no Bootstrap JavaScript, any template</p>
+      <div class="cf-demo text-start" data-wayfin-ignore>
+        <div class="row justify-content-center">
+          <div class="col-lg-9">
+{accordion hero:multi,controls,search,copylink,numbered|boxed}
+{panel What is it?|open}
+<p>A content plugin. Type <code>{accordion}</code> and <code>{panel}</code> tags in an article and Pufferfish turns them into an accessible accordion. No module to place, no markup to write.</p>
+{panel Do I have to code?}
+<p>No. The editor button builds the tags from a pop-up: pick the look, add your sections, press Insert.</p>
+{panel Can visitors search inside it?}
+<p>Yes. Closed panels can be found with Ctrl+F in Chrome, Edge, and Firefox, and a visitor arriving from a search result lands on the panel that holds their words.</p>
+{panel Can I link to one panel?|badge=Handy}
+<p>Yes. Press the small <strong>#</strong> button on any header, or end any link with the panel's id. The panel opens and scrolls into view.</p>
+{/accordion}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cf-section cf-section--ink">
+    <div class="container">
+      <div class="row g-4 g-lg-5 align-items-center">
+        <div class="col-lg-5">
+          <p class="cf-eyebrow">Why it exists</p>
+          <h2 class="cf-h2" data-wayfin-label="Why it exists">Long pages hide their answers.</h2>
+        </div>
+        <div class="col-lg-7">
+          <p class="cf-copy cf-copy--left">A long FAQ or a spec sheet is a wall of text. Folding it up helps, but most accordion add-ons want a module slot, a shortcode dialect of their own, or a framework's JavaScript.</p>
+          <p class="cf-copy cf-copy--left">Pufferfish is one plugin and a handful of tags. It brings its own small script, finds headings for <a href="/tools/wayfin">Wayfin</a>, opens the right panel when someone follows a link, and keeps working when JavaScript doesn't.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cf-section cf-section--tint" id="tide-pool" data-wayfin-separator="Live demos">
+    <div class="container">
+      <div class="text-center mb-5">
+        <p class="cf-eyebrow">Live, on this page</p>
+        <h2 class="cf-h2" data-wayfin-label="The tide pool">The tide pool.</h2>
+        <p class="cf-copy mt-3">Every accordion and tab set on this page is the real plugin, running from tags in this article. The tags in the dark boxes are real too. They stayed as text because Pufferfish leaves anything inside a code block alone.</p>
+      </div>
+
+      <div class="mb-5" data-wayfin-heed="Three tags" data-wayfin-ignore>
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-5">
+            <p class="cf-label">Three tags</p>
+            <h3 class="cf-h3">Write it, get an accordion</h3>
+            <p class="cf-small mb-3">That's the whole trick. A block, a few panels, a look after the bar. The options after the colon are optional: here the panels stay open together, and each one has a copy-link button.</p>
+            <div class="bg-white border rounded-3 p-4">
+              <p class="cf-label">Try it</p>
+              <ol class="mb-0">
+                <li>Open two panels at once.</li>
+                <li>Press the <strong>#</strong> on a header, then paste the link into a new tab.</li>
+                <li>Press <strong>Tab</strong>, then <strong>Enter</strong> or <strong>Space</strong>.</li>
+              </ol>
+            </div>
+          </div>
+          <div class="col-lg-7">
+            <pre class="bg-dark text-white fs-6 p-3 rounded-3 mb-0"><code class="text-white">{accordion tag-demo:multi,copylink|cards}
+{panel What goes in a panel?|open}
+Anything you can put in an article.
+{panel How do I link to it?}
+Press the # button on its header.
+{/accordion}</code></pre>
+          </div>
+        </div>
+        <div class="row justify-content-center mt-4">
+          <div class="col-lg-9">
+{accordion tag-demo:multi,copylink|cards}
+{panel What goes in a panel?|open}
+<p>Anything you can put in an article: paragraphs, lists, images, even another accordion.</p>
+{panel How do I link to this panel?}
+<p>Press the small <strong>#</strong> button on its header. Anyone who follows the link lands here, with this panel open.</p>
+{panel Is it keyboard friendly?}
+<p>Yes. Headers are real buttons, so Tab, Enter, and Space all work.</p>
+{/accordion}
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-5" data-wayfin-heed="Ten looks" data-wayfin-ignore>
+        <div class="row g-4 align-items-center mb-4">
+          <div class="col-lg-5">
+            <p class="cf-label">Ten looks</p>
+            <h3 class="cf-h3">Same tags, different coat</h3>
+            <p class="cf-small mb-0">Each tab below holds a Pufferfish accordion in one look. The tab set is Pufferfish too, so yes, that's nesting. Set a look after the bar, or change the site's default once.</p>
+          </div>
+          <div class="col-lg-7">
+            <pre class="bg-dark text-white fs-6 p-3 rounded-3 mb-0"><code class="text-white">{tabs looks|pills}
+{tab Boxed}
+{accordion look-boxed|boxed}
+{panel Boxed|open}…
+{/accordion}
+{tab Clean Chaos}
+{accordion look-cleanchaos|cleanchaos}
+…
+{tab Appropriate Chaos}
+{accordion look-appropriatechaos|appropriatechaos}
+…</code></pre>
+          </div>
+        </div>
+        <div class="row justify-content-center">
+          <div class="col-lg-9">
+{tabs looks:align=center,wayfin=off|pills}
+{tab Boxed}
+{accordion look-boxed|boxed}
+{panel Boxed|open}
+<p>The default. A bordered card with a tinted header when open.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Simple}
+{accordion look-simple|simple}
+{panel Simple|open}
+<p>No box. Dividers between panels and an open marker.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Line}
+{accordion look-line|line}
+{panel Line|open}
+<p>A single accent line down the side of the open panel.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Cards}
+{accordion look-cards|cards}
+{panel Cards|open}
+<p>Every panel is its own card, with space between.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Pills}
+{accordion look-pills|pills}
+{panel Pills|open}
+<p>Rounded headers, softer edges.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Clean Chaos}
+{accordion look-cleanchaos|cleanchaos}
+{panel Clean Chaos|open}
+<p>The house style. Bold colors, bright borders, a bit of attitude. It was called Chaos before 0.13.0, and the old name still works.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Appropriate Chaos}
+{accordion look-appropriatechaos|appropriatechaos}
+{panel Appropriate Chaos|id=lk-ac1,open}
+<p>Cream paper, ink borders, and hard shadows that cycle through the brand colors. It stays cream even on a dark page.</p>
+{panel Second panel|id=lk-ac2}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Dark}
+{accordion look-dark|dark}
+{panel Dark|open}
+<p>For dark sections. Light text on ink.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{tab Bare}
+{accordion look-bare|bare}
+{panel Bare|open}
+<p>Almost no styling at all. Bring your own CSS.</p>
+{panel Second panel}
+<p>Nothing special in here.</p>
+{/accordion}
+{/tabs}
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-5" data-wayfin-heed="Icons" data-wayfin-ignore>
+        <div class="row g-4 align-items-center mb-4">
+          <div class="col-lg-5">
+            <p class="cf-label">Icons</p>
+            <h3 class="cf-h3">Pick the marker, and which side</h3>
+            <p class="cf-small mb-0">Chevron, plus and minus, caret, a fish, or nothing. Put the marker at the start of the header, or keep it still when a panel opens. Prefer your own? Use FontAwesome classes or an image from your media folder.</p>
+          </div>
+          <div class="col-lg-7">
+            <pre class="bg-dark text-white fs-6 p-3 rounded-3 mb-0"><code class="text-white">{accordion a:icon=fish|cards}
+{accordion b:iconpos=start|simple}
+{accordion c:icon=plus,norotate|line}
+{accordion d:icon=img:images/icons/star.svg|boxed}
+{accordion e:icon="fa-solid fa-star"|boxed}</code></pre>
+          </div>
+        </div>
+        <div class="row g-4 justify-content-center">
+          <div class="col-lg-4">
+{accordion demo-fish:icon=fish,wayfin=off|cards}
+{panel A fish|open}
+<p>The fish tips up when the panel opens.</p>
+{panel Another}
+<p>Same marker, closed.</p>
+{/accordion}
+          </div>
+          <div class="col-lg-4">
+{accordion demo-start:iconpos=start,wayfin=off|simple}
+{panel Marker first|open}
+<p>The marker sits before the title.</p>
+{panel Another}
+<p>Closed.</p>
+{/accordion}
+          </div>
+          <div class="col-lg-4">
+{accordion demo-plus:icon=plus,norotate,wayfin=off|line}
+{panel Plus, no turn|open}
+<p>A plus becomes a minus without spinning.</p>
+{panel Another}
+<p>Closed.</p>
+{/accordion}
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-5" data-wayfin-heed="From articles" data-wayfin-ignore>
+        <div class="row g-4 align-items-center mb-4">
+          <div class="col-lg-5">
+            <p class="cf-label">From articles</p>
+            <h3 class="cf-h3">Let your articles be the panels</h3>
+            <p class="cf-small mb-0">Point one tag at a category and Pufferfish builds the panels from the articles in it: their titles, their text, a Read more link. It follows the same visibility rules as the rest of the site, so a visitor never sees an article they couldn't open. These come from our sample articles.</p>
+          </div>
+          <div class="col-lg-7">
+            <pre class="bg-dark text-white fs-6 p-3 rounded-3 mb-0"><code class="text-white">{accordion samples:from=cat:sample-articles,
+  limit=4,order=title,fields=intro+link|boxed}
+
+{panel|from=12}
+{panel Our returns|from=returns-policy}</code></pre>
+          </div>
+        </div>
+        <div class="row justify-content-center">
+          <div class="col-lg-9">
+{accordion samples:from=cat:sample-articles,limit=4,order=title,fields=intro+link,wayfin=off|boxed}
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 align-items-center" data-wayfin-heed="Keeps its place" data-wayfin-ignore>
+        <div class="col-lg-5">
+          <p class="cf-label">Keeps its place</p>
+          <h3 class="cf-h3">Remember, link, and search</h3>
+          <p class="cf-small mb-3">Add <code>remember</code> and the panels a visitor opened come back next time, stored only in their own browser. Add <code>hash</code> and the address follows what they open. Closed panels can be found with the browser's own search.</p>
+          <pre class="bg-dark text-white fs-6 p-3 rounded-3 mb-0"><code class="text-white">{accordion keeps:remember,hash|simple}
+{panel Remembered|id=remembered}…</code></pre>
+        </div>
+        <div class="col-lg-7">
+          <div class="bg-white border rounded-3 p-4">
+            <p class="cf-label">Try it</p>
+            <ol class="mb-0">
+              <li>Open a panel in the accordion above, then reload. In the next one, it stays open.</li>
+              <li>Press <strong>Ctrl+F</strong> and search for <strong>sandcastle</strong>. The panel below opens by itself (Chrome, Edge, and Firefox).</li>
+              <li>Add <code>#remembered</code> to this page's address. That panel opens and scrolls into view.</li>
+            </ol>
+          </div>
+{accordion keeps:remember,hash,wayfin=off|simple}
+{panel Remembered|id=remembered}
+<p>Open me, then reload the page.</p>
+{panel Findable}
+<p>The word sandcastle lives only in this panel.</p>
+{/accordion}
+        </div>
+      </div>
+
+      <div class="row g-4 align-items-center mt-4" data-wayfin-heed="Tooltips" data-wayfin-ignore>
+        <div class="col-lg-5">
+          <p class="cf-label">Tooltips</p>
+          <h3 class="cf-h3">A word, and a footnote for it</h3>
+          <p class="cf-small mb-3">One inline tag, no closing tag. Plain text makes a tooltip that opens on hover or keyboard focus. Add a link, or <code>click</code>, and it becomes a toggletip: a real button that opens on click and is announced to screen readers. Eight looks, and it follows the colors around it.</p>
+          <pre class="bg-dark text-white fs-6 p-3 rounded-3 mb-0"><code class="text-white">{tip RTO|Recovery time objective}
+{tip RTO|See the glossary|pos=bottom,look=dark}
+{tip RTO|from=glossary/rto:excerpt}</code></pre>
+        </div>
+        <div class="col-lg-7">
+          <div class="bg-white border rounded-3 p-4">
+            <p class="cf-label">Try it</p>
+            <p>Our {tip RTO|Recovery time objective: how long you can be down before it hurts.} is four hours, and our {tip RPO|Recovery point objective: how much recent data you can afford to lose.|pos=bottom} is fifteen minutes. Look up the rest in the {tip glossary|Every term on this site, <a href="/tools/chaos-filet">pulled from one category</a>.}.</p>
+            <ol class="mb-0">
+              <li>Hover over or tab to <strong>RTO</strong>. The tip opens; press <strong>Esc</strong> to close it.</li>
+              <li>Move the pointer onto the bubble. It stays open.</li>
+              <li>Click <strong>glossary</strong>. That one holds a link, so it is a button that opens on click, and Tab reaches the link.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cf-section cf-section--tint" data-wayfin-separator="What's in the box">
+    <div class="container">
+      <div class="text-center mb-5">
+        <p class="cf-eyebrow">What's in the box</p>
+        <h2 class="cf-h2" data-wayfin-label="Features">Everything worth puffing up for.</h2>
+      </div>
+      <div class="row g-4 justify-content-center">
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Tags</p>
+            <h3>Write it, don't build it</h3>
+            <p>Accordions and tabs from <code>{accordion}</code>, <code>{tabs}</code> and <code>{panel}</code>. Three levels of nesting.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Editor button</p>
+            <h3>Build it from a pop-up</h3>
+            <p>Pick the look and options, add and reorder sections, then Insert. It shows your site's defaults as it goes.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Tabs</p>
+            <h3>Tabs that turn into other things</h3>
+            <p>Top or side strips. On a phone they become an accordion, a swipe row, a drop-down, or a plain stack. You choose.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Effects</p>
+            <h3>Slide, fade, or snap</h3>
+            <p>Visitors whose device asks for less motion always get the instant version.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Remember</p>
+            <h3>Picks up where they left off</h3>
+            <p>Open panels and chosen tabs come back next visit. Stored only in the visitor's own browser, and they expire.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Deep links</p>
+            <h3>A link per panel</h3>
+            <p>Any link ending in a panel id opens it, and every panel around it, then scrolls there. A copy-link button on each header is optional.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Search</p>
+            <h3>Closed doesn't mean lost</h3>
+            <p>Find-in-page opens panels that hold the words, and arrivals from Smart Search land on the right one.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Wayfin</p>
+            <h3>Menu friendly</h3>
+            <p>Panel titles can appear in a <a href="/tools/wayfin">Wayfin</a> menu, grouped or not, and a click opens the panel before scrolling to it.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">From articles</p>
+            <h3>Panels from other articles</h3>
+            <p>Name an article, a list, or a whole category and Pufferfish builds the panels from them, with the same visibility rules as everywhere else on the site.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Tooltips</p>
+            <h3>Words with a footnote</h3>
+            <p>One <code>{tip}</code> tag gives a word a hover, focus, or tap tip. Add a link and it becomes a toggletip that screen readers announce. The text can even come from an article.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Accessibility</p>
+            <h3>Real buttons, real keys</h3>
+            <p>Proper roles and states, Tab through every tab, arrow keys too, visible focus, reduced-motion respect.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">No script?</p>
+            <h3>Still readable</h3>
+            <p>Without JavaScript every panel shows. Printing opens them all too, unless you say otherwise.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="cf-card">
+            <p class="cf-label">Theming</p>
+            <h3>Variables, not fights</h3>
+            <p>Colors, spacing, corners, and speed are CSS custom properties. Per block you can set an accent, density, and corner style from the tag.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cf-section">
+    <div class="container">
+      <div class="row g-4 g-lg-5 align-items-center">
+        <div class="col-lg-5">
+          <p class="cf-eyebrow">The companion</p>
+          <h2 class="cf-h2" data-wayfin-label="Editor button">The tackle box button.</h2>
+        </div>
+        <div class="col-lg-7">
+          <p class="cf-copy cf-copy--left">The package includes a <strong>Pufferfish</strong> button for your editor. Click it and a pop-up opens where you pick the look, add your sections, set the options, and press Insert. It shows your site's defaults, so you only touch what's different for this block, and the tag builds itself as you go.</p>
+          <p class="cf-copy cf-copy--left">Want to show a tag on a page instead of running it, the way this page does? Put it in a code block, or start it with a backslash.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cf-section cf-section--tint" id="training">
+    <div class="container">
+      <div class="text-center mb-5">
+        <p class="cf-eyebrow">Training</p>
+        <h2 class="cf-h2" data-wayfin-label="Cheat sheet">One sheet, for whoever writes the tags.</h2>
+        <p class="cf-copy mt-3">TODO: one line on what the sheet covers, once the cheat sheet is written.</p>
+      </div>
+      <div class="row g-4 justify-content-center">
+        <div class="col-md-6 col-lg-4">
+          <div class="cf-card h-100 d-flex flex-column">
+            <svg class="mb-3 align-self-center" width="48" height="60" viewBox="0 0 48 60" aria-hidden="true" focusable="false"><path d="M4 2h28l14 14v40a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 2v14h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><rect x="0" y="30" width="36" height="16" rx="2" fill="#C52827"/><text x="18" y="42.5" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" text-anchor="middle">PDF</text></svg>
+            <p class="cf-label">For people who write articles</p>
+            <h3>Cheat Sheet</h3>
+            <p>TODO: short description of the sheet.</p>
+            <a class="button w-100 mt-auto text-center" href="/downloads/send/7-training/32-training-pufferfish">Download<span class="visually-hidden"> Pufferfish cheat sheet (PDF)</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="pf-testbench" data-wayfin-separator="Test bench">
+
+  <section class="cf-section">
+    <div class="container">
+      <div class="alert alert-warning" role="alert">
+        <strong>Test bench.</strong> Everything between this banner and the banner marked <em>End of test bench</em> is for testing and comes out before launch. Each demo has a "Check this" line.
+      </div>
+
+      <h2 class="cf-h2 mt-4 mb-3" data-wayfin-label="Checklist">Checklist (0.13.1)</h2>
+      <p class="cf-small">Only what changed since 0.13.0. Install over 0.13.0; your settings stay. The rest of the bench below is unchanged and passed last round.</p>
+      <ol class="cf-small">
+        <li>T4b: hover the <strong>Close all</strong> button in Appropriate Chaos. The label stays readable.</li>
+        <li>T16: the article chooser: search, sort by clicking a heading, page with Next and Previous, and pick.</li>
+        <li>T9: the tags the chooser builds work on the front.</li>
+        <li>T17: the look dropdown reads <strong>Clean Chaos</strong>, with no "formerly" note.</li>
+      </ol>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T3 Old names">T3. Old look names</h2>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T3a. look=chaos</h3>
+{accordion t3a:wayfin=off|chaos}
+{panel Old name chaos|open}
+<p>Should look exactly like Clean Chaos: colored borders, a color per panel.</p>
+{panel Second}
+<p>Second panel.</p>
+{panel Third}
+<p>Third panel.</p>
+{/accordion}
+        </div>
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T3b. look=chaotic, and a tip</h3>
+{accordion t3b:wayfin=off|chaotic}
+{panel Old name chaotic|open}
+<p>Also Clean Chaos. A tip with the old name: {tip chaos tip|It still works.|look=chaos}.</p>
+{/accordion}
+        </div>
+      </div>
+      <p class="cf-small mt-2">Check this: all three look the same as the Clean Chaos tab in the looks demo above. View Source on T3a: the block's class holds <code>pf-look-cleanchaos</code> and, for old stylesheets, <code>pf-look-chaos</code>.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T4 Appropriate Chaos">T4. Appropriate Chaos: accordion</h2>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T4a. A plain block</h3>
+{accordion t4a:wayfin=off|appropriatechaos}
+{panel First, open|id=t4a-1,open}
+<p>Text with <a href="#t4a-1">a link</a>. The header fills with this item's color while open.</p>
+{panel Second|id=t4a-2}
+<p>Second.</p>
+{panel Third|id=t4a-3}
+<p>Third.</p>
+{panel Fourth|id=t4a-4}
+<p>Fourth.</p>
+{panel Fifth|id=t4a-5}
+<p>Fifth, the colors start over.</p>
+{/accordion}
+        </div>
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T4b. Its own accent</h3>
+{accordion t4b:accent=purple,wayfin=off|appropriatechaos}
+{panel Purple block|id=t4b-1,open}
+<p>One shadow color for the whole block.</p>
+{panel Second|id=t4b-2}
+<p>Second.</p>
+{/accordion}
+        </div>
+      </div>
+      <p class="cf-small mt-2">Check this, on your normal page and again with the site's dark mode if it has one: every item is cream paper with an ink border and a hard shadow, four colors in turn in T4a and one in T4b. Closed items tilt a little; hover, keyboard focus, and an open item straighten them. Closed headers are an ink bar with cream text in a handwritten-style font (if your site loads the CFD kit fonts; plain sans otherwise). Tab to a header: a two-tone ring shows. Print preview (or the browser's Print): no tilt or shadow. With "reduce motion" on in your system, nothing animates.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T5 Appropriate Chaos tabs">T5. Appropriate Chaos: tabs</h2>
+{tabs t5:wayfin=off,phone=accordion,bp=600|appropriatechaos}
+{tab Alpha|id=t5-1}
+<p>Alpha pane.</p>
+{tab Beta|id=t5-2}
+<p>Beta pane.</p>
+{tab Gamma|id=t5-3}
+<p>Gamma pane.</p>
+{tab Delta|id=t5-4}
+<p>Delta pane.</p>
+{/tabs}
+      <p class="cf-small mt-2">Check this: tab buttons are cream with ink borders and a colored shadow; the selected one fills with its color. The panes sit in a cream box with a yellow shadow. Narrow the window below 600px: the tabs fold into the same cards as T4, with the open one straight and colored.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T6 Appropriate Chaos extras">T6. Appropriate Chaos: tips and nesting</h2>
+{accordion t6:wayfin=off|appropriatechaos}
+{panel Outer|id=t6-1,open}
+<p>A tip: {tip cream bubble|A cream bubble with an ink border and a hard shadow.|look=appropriatechaos}.</p>
+{accordion t6i}
+{panel Inner one|id=t6-i1}
+<p>Inner items wear the same look and don't tilt.</p>
+{panel Inner two|id=t6-i2}
+<p>Inner two.</p>
+{/accordion}
+{panel Outer two|id=t6-2}
+<p>Second outer panel.</p>
+{/accordion}
+      <p class="cf-small mt-2">Check this: the tip is a cream bubble with an ink border and a small sharp corner. Hover it, then Tab to it: both open it. The inner items are straight (no tilt) and still readable. Links inside panels have an ink wavy underline.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T7 Icons and offset">T7. Image icon and offset</h2>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T7c. Your own image</h3>
+{accordion t7c:icon=img:images/tools/icons/pufferfish-mark.svg,wayfin=off|boxed}
+{panel Pufferfish icon as a marker|open}
+<p>The fish as the marker, drawn in the header's text color.</p>
+{panel Same, closed}
+<p>Closed.</p>
+{/accordion}
+          <p class="cf-small mt-2">Check this (0.12.3): the marker now shows even with Joomla's <strong>System - SEF</strong> plugin on. View Source on the block: the style should read <code>--pf-img-c:url(/images/tools/icons/pufferfish-mark.svg)</code> with no <code>&amp;quot;</code> in it. The marker is a solid silhouette in the text color (an SVG used as a mask), turned upside down when open. If it's missing, first open <a href="/images/tools/icons/pufferfish-mark.svg">this file</a>: if it doesn't load, the path in the tag doesn't match a file in your media folder, so change the path after <code>img:</code> to the real one (it must start with <code>images/</code>).</p>
+        </div>
+        <div class="col-lg-6" id="t7e-wrap">
+          <h3 class="cf-h3">T7e. Scroll offset</h3>
+{accordion t7e:offset=300,hash,wayfin=off|boxed}
+{panel Offset target|id=t7e-target}
+<p>A link to this panel should leave 300 pixels above it.</p>
+{/accordion}
+          <p class="cf-small mt-2">Check this: <a href="#t7e-target">jump to the target</a> from a spot where the page has to scroll. The panel header should land about 300 pixels below the top of the window, not flush against it. Your template's own <code>[id]{scroll-margin-top}</code> rule must not win here: in DevTools, the header button of this block should compute <code>scroll-margin-top: 300px</code>. Then set the plugin's <strong>Scroll offset</strong> (Behavior) to your sticky header's height and check a link without <code>offset=</code>.</p>
+        </div>
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T7e2. A block with no offset</h3>
+{accordion t7e2:wayfin=off|boxed}
+{panel No offset on this one|id=t7e2-target}
+<p>This block sets no <code>offset=</code>.</p>
+{/accordion}
+          <p class="cf-small mt-2">Check this (0.12.3): with the plugin's <strong>Scroll offset</strong> at 0, <a href="#t7e2-target">jump to this panel</a>. It lands with whatever spacing your template gives every id (the 72px header allowance on your site), not flush against the top. In DevTools its header button computes your template's value, not 0.</p>
+        </div>
+      </div>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T8 Tooltips">T8. Tooltips</h2>
+      <p>A plain tip: our {tip RTO|Recovery time objective.} is four hours. Another, below: {tip RPO|Recovery point objective.|pos=bottom}. A toggletip with a link: {tip the glossary|Read more in <a href="/glossary">the glossary</a>.}. A bubble: {tip pop|Pop!|look=bubble}.</p>
+      <p class="cf-small mt-2">Check this: hover and keyboard focus open the plain tips; Esc closes them; you can move onto the tip without it vanishing. The one with a link is a button that opens on click, Enter or Space, and Tab reaches the link inside it.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T9 From articles">T9. Panels and tips from articles</h2>
+      <p class="cf-small">This one needs real article references from your site. Open the editor button in any test article, press <strong>Choose an article…</strong> under a reference field, and pick a published article (that is T16). Then, in a test article, use the tags it builds, for example <code>{panel Title|from=12:intro}</code>, <code>{tip RTO|from=12:intro}</code> and <code>{accordion x:from=12,13}</code>, and view it on the front.</p>
+      <p class="cf-small mt-2">Check this: the pulled text shows; an unpublished article shows nothing to visitors (and a note to editors).</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T10 Pause media">T10. Video pauses on close</h2>
+{accordion t10:wayfin=off|boxed}
+{panel A video|id=t10-1,open}
+<div class="ratio ratio-16x9"><iframe src="https://www.youtube.com/embed/YE7VzlLtp-4?enablejsapi=1" title="Test video" allowfullscreen></iframe></div>
+{panel Another|id=t10-2}
+<p>Open this one to close the video panel.</p>
+{/accordion}
+      <p class="cf-small mt-2">Check this: start the video, then open the second panel (the first closes). The video pauses. If your site blocks YouTube, skip this test.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T11 Tag checker">T11. Tag checker</h2>
+      <p class="cf-small">This one runs in the administrator, not on this page. Make a test article containing exactly this (the mistakes are on purpose), save it, then open the plugin's settings, go to <strong>Check tags</strong>, and press <strong>Check my tags</strong>.</p>
+      <pre class="cf-small"><code>{accordion t11:psoition=top|bogus}
+{panel One}Text
+{panel Two}Text</code></pre>
+      <p class="cf-small mt-2">Check this: the test article is listed with an Edit link, and the notes say the option <code>psoition</code> isn't known, that the look <code>bogus</code> doesn't exist, and that the block was never closed. The results are announced politely to a screen reader. Fix the article and run it again: it drops off the list. A page with no tag problems says so.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T12 FAQ markup">T12. FAQ markup</h2>
+{accordion t12:schema=faq,wayfin=off|boxed}
+{panel What is Pufferfish?|id=t12-1}
+<p>An accordion, tabs and tooltip plugin.</p>
+{panel Does it cost anything?|id=t12-2}
+<p>No.</p>
+{/accordion}
+      <p class="cf-small mt-2">Check this: with <strong>Allow FAQ markup</strong> on in the Advanced tab, View Source shows one FAQPage block after this accordion (and still only one if you add a second <code>schema=faq</code> block on the page). With it off, there is none.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T13 Fun effects">T13. Fun effects</h2>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T13a. Konami code and the console</h3>
+          <p>Click an empty part of the page (not a field) and press <strong>up, up, down, down, left, right, left, right, B, A</strong>, then try it again with <strong>Enter</strong> in place of B, A (for browsers that send typed letters to a search). Open your browser's developer console and reload.</p>
+          <p class="cf-small mt-2">Check this: both endings work, B then A, and Enter (for the second try, press only the eight arrows and then Enter). Either one shows a small "Puff puff." message and every fish marker on the page ripples (with reduced motion on, you get the message only). Typing the code into a field does nothing, and a wrong key starts it over. The console has one friendly line from Pufferfish after the page loads.</p>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-1">
+        <div class="col-lg-6">
+          <h3 class="cf-h3">T13b. The color step</h3>
+{accordion t13b1:wayfin=off|cleanchaos}
+{panel Clean Chaos A|id=t13b-1}
+<p>Open and close me a few times.</p>
+{panel Clean Chaos B|id=t13b-2}
+<p>Same.</p>
+{/accordion}
+{accordion t13b2:wayfin=off|appropriatechaos}
+{panel Appropriate A|id=t13b-3}
+<p>I keep my color.</p>
+{/accordion}
+          <p class="cf-small mt-2">Check this: each time you open a Clean Chaos panel its color moves to the next brand color. Appropriate Chaos panels keep theirs.</p>
+        </div>
+      </div>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T14 Strict policy">T14. Strict policy mode</h2>
+{accordion t14:accent=orange,icon=img:images/tools/icons/pufferfish-mark.svg,wayfin=off|boxed}
+{panel Orange block, purple panel|id=t14a,accent=purple}
+<p>Accent colors and the image marker should show.</p>
+{panel Orange panel|id=t14b}
+<p>This one takes the block's orange.</p>
+{/accordion}
+      <p class="cf-small mt-2">Check this: with Advanced, <strong>Colors and icons</strong> set to <strong>One style block</strong>, reload. The purple and orange accents and the image marker look the same as before, and View Source shows <code>data-pf-s</code> on the blocks instead of <code>style</code>. Set it back to the default when you are done. If you use a strict policy, note that the built-in fish marker is drawn from a small embedded image, so the policy needs <code>data:</code> in <code>img-src</code> for the fish to show (the image marker and the other markers don't need it).</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T15 Migrate">T15. Migrate tab</h2>
+      <p class="cf-small">Runs in the administrator. Make a test article that holds this, save it, then open the plugin's settings, go to <strong>Migrate</strong> and press the button.</p>
+      <pre class="cf-small"><code>{accordionfaq id=1}
+{slider Old title}text{/slider}
+{tab=Old tab}text{/tabs}
+{tooltip}text{/tooltip}
+&lt;a data-bs-toggle="collapse" href="#x"&gt;x&lt;/a&gt;
+&lt;div class="nav nav-tabs"&gt;&lt;/div&gt;</code></pre>
+      <p class="cf-small mt-2">Check this: the test article is listed with an Edit link and a line for each kind of leftover, with counts. The tab says, above the button, that it can't check custom code and that its list is not exhaustive. Nothing in your articles changes. Your Pufferfish tags (<code>{accordion}</code>, <code>{tab}</code>, <code>{tip}</code>) are not listed. Delete the test article afterwards.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T16 Article finder">T16. Article chooser, in the editor button</h2>
+      <p class="cf-small">Runs in the administrator, in the editor button's popup.</p>
+      <ol class="cf-small">
+        <li>Open the Pufferfish button. Under <strong>Pull the whole block from articles</strong> (Articles section) press <strong>Choose an article…</strong>. A dialog opens with your most recently changed articles in a table.</li>
+        <li>Type part of a title, then an alias, then an id. The table follows a moment after you stop typing.</li>
+        <li>Click the <strong>Title</strong>, <strong>Category</strong>, <strong>Status</strong>, <strong>Last modified</strong> and <strong>ID</strong> headings. Each sorts the whole list, and a second click reverses it.</li>
+        <li>With more than 20 articles, use <strong>Next</strong> and <strong>Previous</strong>. The "1 to 20 of N" count follows.</li>
+        <li>Click an article's title. The dialog closes and the field fills with its id; the tag at the bottom shows <code>from=</code>. Choose another: it is added after a comma.</li>
+        <li>Switch <strong>Fill in as</strong> to Alias and pick one. You get its alias (with the category in front when the alias is not unique).</li>
+        <li>Add a panel and use <strong>Choose an article…</strong> there; then choose <strong>Tooltip</strong> and use it under the article field. For both, type <code>:excerpt</code> after the reference first and check the pick keeps it.</li>
+      </ol>
+      <p class="cf-small mt-2">Check this: Esc closes only the chooser, the popup stays; nothing happens when you press Enter in the search box; and the popup still works if you never open the chooser.</p>
+
+      <h2 class="cf-h2 mt-5 mb-4" data-wayfin-label="T17 Settings">T17. Settings and the upgrade</h2>
+      <p class="cf-small">Open the plugin's settings. The tabs are <strong>Plugin / Accordions / Tabs / Tooltips / Behavior / Search / Fun / Wayfin / Articles / Check tags / Migrate / Advanced</strong>.</p>
+      <p class="cf-small mt-2">Check this: all twelve open and Save works. If your site's default look was Chaos before the update, the three look dropdowns (accordions, tabs, tooltips) now read <strong>Clean Chaos</strong>, not Boxed. If you did not use Chaos, nothing changed.</p>
+
+      <div class="alert alert-warning mt-5 mb-0" role="alert">
+        <strong>End of test bench.</strong> Delete everything from the <code>pf-testbench</code> wrapper down to here before launch.
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="cf-section cf-section--ink" data-wayfin-separator="The details">
+    <div class="container">
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-4">
+          <p class="cf-eyebrow">For the technical crowd</p>
+          <h2 class="cf-h2">Under the hood.</h2>
+        </div>
+        <div class="col-lg-8">
+          <dl class="cf-specs">
+            <div><dt>Works with</dt><dd>Joomla 5 and 6, PHP 8.2+. The installer checks both first.</dd></div>
+            <div><dt>Dependencies</dt><dd>None. No jQuery and no Bootstrap JavaScript; the engine is its own small script. It uses Bootstrap's CSS variables when your template has them, and has fallbacks when it doesn't.</dd></div>
+            <div><dt>Weight</dt><dd>TODO: gzipped CSS and JS sizes from the final build.</dd></div>
+            <div><dt>Package</dt><dd>One install with two plugins: the content plugin that does the work and an editor button that builds the tags.</dd></div>
+            <div><dt>Tags</dt><dd>Parsed on the server, nested up to three levels. Tags inside <code>pre</code> and <code>code</code> are left alone, and a backslash prints one as text.</dd></div>
+            <div><dt>Panels from articles</dt><dd>Same visibility rules as <a href="/tools/chaos-filet">Chaos Filet</a>: published, inside the publish window, category published, and the visitor's view levels on both article and category. Blocked or missing articles leave nothing for visitors and a note for editors.</dd></div>
+            <div><dt>Search</dt><dd>Closed panels are marked <code>hidden="until-found"</code> where the browser supports it. Smart Search and feeds get plain headings and text, and articles pulled into panels are left out of the index.</dd></div>
+            <div><dt>Wayfin</dt><dd>Panels open on a Wayfin click through <code>wayfin:jump</code>. Opening and closing fires a <code>toggle</code> event Wayfin listens for.</dd></div>
+            <div><dt>Events</dt><dd>Hook into the open and close events for analytics. The README lists them.</dd></div>
+            <div><dt>Privacy</dt><dd>Remembered panels live in the visitor's own browser and expire. Nothing goes to a server.</dd></div>
+            <div><dt>Theming</dt><dd>CSS custom properties, all prefixed <code>--pf-</code>.</dd></div>
+            <div><dt>Updates</dt><dd>TODO: through Joomla's own updater, once the update server entry is published.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cf-cta" data-wayfin-separator="Get it">
+    <div class="container">
+      <h2 class="cf-h2" data-wayfin-label="Get Pufferfish">Ready to <span class="cf-brush">puff up?<svg class="cf-squiggle" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2,10 Q30,2 55,10 T105,10 T155,10 T195,10" fill="none" stroke-width="4" stroke-linecap="round"/></svg></span></h2>
+      <p class="cf-lede">Want Pufferfish on your site? Take it, or let's talk.</p>
+      <div class="buttons--centered">
+        <a class="button button--secondary" href="/downloads/send/4-cfd-developed/31-plugin-pufferfish">Download Pufferfish</a>
+        <a class="button" href="mailto:weirdideas@chaoticfishdesign.com">Start a conversation</a>
+        <a class="button button--secondary" href="#tide-pool">See it puff</a>
+      </div>
+      {jd_file file==31}
+      {jd_file file==32}
+    </div>
+  </section>
+
+  <section class="cf-section">
+    <div class="container">
+      <p class="cf-eyebrow">Pufferfish</p>
+      <h2 class="cf-h2 mb-4">Changelog.</h2>
+
+      <article class="cf-log cf-log--current">
+        <header class="cf-log-head">
+          <h3 class="cf-h3">0.13.1</h3>
+          <span class="cf-label">Test build · December 2026</span>
+        </header>
+        <ul>
+          <li><strong>Fix:</strong> the Open all and Close all buttons in Appropriate Chaos went ink on ink when hovered. They now stay readable.</li>
+          <li><strong>Article chooser:</strong> the editor button's article picker is now a dialog like Joomla's own, with search, sortable columns (title, category, status, last modified, id) and pages. It works with hundreds of articles.</li>
+          <li><strong>Settings:</strong> the look is named just Clean Chaos. The old names still work.</li>
+        </ul>
+      </article>
+
+      <h3 class="cf-h3 mt-5 mb-3">Earlier releases</h3>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.13.0</span><span class="cf-label">Two looks, Migrate, finder</span></summary>
+        <ul>
+          <li><strong>Appropriate Chaos:</strong> a new look for accordions, tabs and tooltips. Cream paper, ink borders, hard shadows in the four brand colors, a little tilt that straightens on hover, focus and open. It stays cream on a dark page.</li>
+          <li><strong>Clean Chaos:</strong> the Chaos look has a new name. The old names <code>chaos</code> and <code>chaotic</code> still work, and a saved site setting is renamed when you update.</li>
+          <li><strong>Migrate tab:</strong> lists articles and Custom HTML modules that still hold markup from other accordion, tab, slider and tooltip tools, with Edit links. It only reports. It can't check custom code, and its list is not exhaustive.</li>
+          <li><strong>Find an article:</strong> the editor button can now search your articles by title, alias or id and fill in the reference for you, for the whole block, a panel, or a tip.</li>
+        </ul>
+      </details>
+
+      
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.12.3</span><span class="cf-label">Fixes</span></summary>
+        <ul>
+          <li><strong>Check tags works:</strong> the button on the settings page failed before it could scan anything. It now runs, and if it ever fails it shows what the server said.</li>
+          <li><strong>Image markers load again:</strong> a custom image marker did not show on sites using Joomla's System - SEF plugin, which rewrites quoted paths in style attributes. The path is now written the way that plugin leaves alone.</li>
+          <li><strong>Offset wins over the template:</strong> the scroll offset on a block now beats a template rule that gives every id its own scroll margin. A block with no offset keeps the template's margin.</li>
+          <li><strong>Konami with Enter:</strong> for browsers that send typed letters to a search, Enter works in place of B, A.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.12.2</span><span class="cf-label">Settings page fix</span></summary>
+        <ul>
+          <li><strong>Settings page fixed:</strong> the plugin settings opened with an error about the tag checker's script. They open normally now.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.12.1</span><span class="cf-label">Image and link fixes</span></summary>
+        <ul>
+          <li><strong>Article images fixed:</strong> images pulled into panels from articles now show on every page, not only on pages at the site root.</li>
+          <li><strong>Panel links fixed:</strong> a link to a panel now leaves the block's scroll offset above it, even when the template has its own smooth-scroll script.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.12.0</span><span class="cf-label">Fun effects, bubble</span></summary>
+        <ul>
+          <li><strong>Little surprises:</strong> the fish marker puffs when a panel opens, poking a header five times makes it wiggle, a cleaner wrasse swims by on Open all and Close all, the Clean Chaos look moves on to the next color, there is a Konami code and a hello in the console, and a new <code>anim=sparkles</code> throws stars.</li>
+          <li><strong>A bubble look</strong> for tooltips.</li>
+          <li><strong>Boring mode:</strong> a Fun tab in the plugin settings, <code>fx=off</code> on any block, and the class <code>pf-boring</code> for templates. Reduced motion always wins, and with the switch off no extra script loads.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.11.0</span><span class="cf-label">Tag checker, FAQ markup</span></summary>
+        <ul>
+          <li><strong>Tag checker:</strong> a Check tags tab in the plugin settings that goes through your articles and Custom HTML modules and lists every tag problem, with a link to fix each one.</li>
+          <li><strong>FAQ markup:</strong> <code>schema=faq</code> on an accordion adds FAQPage structured data from its visible panels. Off until you switch it on.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.10.0</span><span class="cf-label">Speeds, media, strict policy</span></summary>
+        <ul>
+          <li><strong>Speeds:</strong> set how fast panels slide and fade, for the whole site or for one tag.</li>
+          <li><strong>Pauses video:</strong> closing a panel or leaving a tab stops what is playing in it.</li>
+          <li><strong>Strict-policy mode:</strong> an option for sites with a strict Content-Security-Policy, so accent colors and custom icons still show.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.9.1</span><span class="cf-label">Tooltips</span></summary>
+        <ul>
+          <li><strong>Tooltips and toggletips:</strong> <code>{tip word|text}</code>, with a side, a look, and an accent. Plain text opens on hover, focus, or tap. A link, or <code>click</code>, makes a toggletip that opens on click and is announced to screen readers.</li>
+          <li><strong>Tips from articles</strong> (<code>from=</code>), with the same visibility rules as panels from articles, and a hook for other plugins to supply tip text.</li>
+          <li>A Tooltips tab in the plugin settings, and a Tooltip type in the editor button.</li>
+          <li><strong>Fixed:</strong> a look no longer leaks onto accordions nested inside other widgets, such as an accordion inside Pills tabs.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.8.0</span><span class="cf-label">Icons and offset</span></summary>
+        <ul>
+          <li>A fish marker, FontAwesome icons, and your own images; marker side and turning; a scroll offset; default fields for panels from articles; and tabs in the plugin settings.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.7.2</span><span class="cf-label">Tab stops</span></summary>
+        <ul>
+          <li>Closed tab panes no longer take a tab stop, so the Tab key never lands on something you can't see.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.7.1</span><span class="cf-label">Line look fix</span></summary>
+        <ul>
+          <li>Fixed the Line look: the copy-link button no longer sits next to the number.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.7.0</span><span class="cf-label">Panels from articles</span></summary>
+        <ul>
+          <li><strong>Panels from articles:</strong> one panel from one article, or a whole accordion or tab set from a list of articles or a category. Same visibility rules as <a href="/tools/chaos-filet">Chaos Filet</a>.</li>
+          <li>New Articles tab in settings, and an Articles section in the editor button.</li>
+          <li>Pulled articles are left out of Smart Search and feeds.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.6.0</span><span class="cf-label">Wayfin and Tab</span></summary>
+        <ul>
+          <li><strong>Wayfin:</strong> a click on a panel in the menu opens it, then settles the scroll. Per block: <code>wayfin=on|group|off|tabs</code>.</li>
+          <li>Opening or closing a panel tells Wayfin, so its reading time follows.</li>
+          <li><strong>Tabs:</strong> the Tab key now steps through every tab button.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.5.1</span><span class="cf-label">Link fix</span></summary>
+        <ul>
+          <li>Fix: a link to a panel's header, or to anything inside a closed panel, now opens that panel.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.5.0</span><span class="cf-label">Search</span></summary>
+        <ul>
+          <li><strong>Find in page</strong> opens closed panels and inactive tabs in Chrome, Edge, and Firefox.</li>
+          <li>Arriving from a Smart Search result opens the panel or tab that holds the words.</li>
+          <li>A new Search tab in settings, and <code>search=off</code> per block.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.4.1</span><span class="cf-label">Fade fix</span></summary>
+        <ul>
+          <li>Fix: fade only fades the panel that is opening, so switching panels no longer blips.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.4.0</span><span class="cf-label">Behavior</span></summary>
+        <ul>
+          <li><strong>Effects:</strong> slide, fade, or snap.</li>
+          <li><strong>Remember</strong>, <code>#panel-id</code> deep links and <code>hash</code>.</li>
+          <li>Open all and Close all, copy-link buttons, numbered sections, and badges.</li>
+          <li>Every on/off option takes <code>name</code>, <code>noname</code> or <code>name=on|off</code>.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.3.0</span><span class="cf-label">Editor button</span></summary>
+        <ul>
+          <li>Build an accordion or tabs from a pop-up, with a sortable section list, looks, and options.</li>
+          <li>The package installs the button plugin too.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.2.0</span><span class="cf-label">Tabs</span></summary>
+        <ul>
+          <li><strong>Tabs</strong> with four phone modes, plus the Cards, Pills, Clean Chaos, Appropriate Chaos, Dark, and Bare looks.</li>
+          <li>Documented CSS variables.</li>
+        </ul>
+      </details>
+
+      <details class="cf-log">
+        <summary class="cf-log-head"><span class="cf-h3">0.1.0</span><span class="cf-label">First build</span></summary>
+        <ul>
+          <li>Tag parser with nesting to three levels, accordions in the Boxed, Simple, and Line looks, a built-in script, settings, editor notes, print, and no-script views.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+</div>
