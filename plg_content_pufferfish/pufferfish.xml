@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
 	<name>PLG_CONTENT_PUFFERFISH</name>
-	<version>0.12.2</version>
+	<version>0.13.0</version>
 	<description>PLG_CONTENT_PUFFERFISH_XML_DESCRIPTION</description>
 	<author>Chaotic Fish Design</author>
 	<creationDate>2026-12</creationDate>
@@ -53,7 +53,8 @@
 					<option value="line">PLG_CONTENT_PUFFERFISH_LOOK_LINE</option>
 					<option value="cards">PLG_CONTENT_PUFFERFISH_LOOK_CARDS</option>
 					<option value="pills">PLG_CONTENT_PUFFERFISH_LOOK_PILLS</option>
-					<option value="chaos">PLG_CONTENT_PUFFERFISH_LOOK_CHAOS</option>
+					<option value="cleanchaos">PLG_CONTENT_PUFFERFISH_LOOK_CLEANCHAOS</option>
+					<option value="appropriatechaos">PLG_CONTENT_PUFFERFISH_LOOK_APPROPRIATECHAOS</option>
 					<option value="dark">PLG_CONTENT_PUFFERFISH_LOOK_DARK</option>
 					<option value="bare">PLG_CONTENT_PUFFERFISH_LOOK_BARE</option>
 				</field>
@@ -104,7 +105,8 @@
 					<option value="line">PLG_CONTENT_PUFFERFISH_LOOK_LINE</option>
 					<option value="cards">PLG_CONTENT_PUFFERFISH_LOOK_CARDS</option>
 					<option value="pills">PLG_CONTENT_PUFFERFISH_LOOK_PILLS</option>
-					<option value="chaos">PLG_CONTENT_PUFFERFISH_LOOK_CHAOS</option>
+					<option value="cleanchaos">PLG_CONTENT_PUFFERFISH_LOOK_CLEANCHAOS</option>
+					<option value="appropriatechaos">PLG_CONTENT_PUFFERFISH_LOOK_APPROPRIATECHAOS</option>
 					<option value="dark">PLG_CONTENT_PUFFERFISH_LOOK_DARK</option>
 					<option value="bare">PLG_CONTENT_PUFFERFISH_LOOK_BARE</option>
 				</field>
@@ -135,7 +137,8 @@
 					<option value="line">PLG_CONTENT_PUFFERFISH_LOOK_LINE</option>
 					<option value="cards">PLG_CONTENT_PUFFERFISH_LOOK_CARDS</option>
 					<option value="pills">PLG_CONTENT_PUFFERFISH_LOOK_PILLS</option>
-					<option value="chaos">PLG_CONTENT_PUFFERFISH_LOOK_CHAOS</option>
+					<option value="cleanchaos">PLG_CONTENT_PUFFERFISH_LOOK_CLEANCHAOS</option>
+					<option value="appropriatechaos">PLG_CONTENT_PUFFERFISH_LOOK_APPROPRIATECHAOS</option>
 					<option value="dark">PLG_CONTENT_PUFFERFISH_LOOK_DARK</option>
 					<option value="bare">PLG_CONTENT_PUFFERFISH_LOOK_BARE</option>
 					<option value="bubble">PLG_CONTENT_PUFFERFISH_LOOK_BUBBLE</option>
@@ -244,6 +247,9 @@
 			</fieldset>
 			<fieldset name="check" label="PLG_CONTENT_PUFFERFISH_FIELDSET_CHECK">
 				<field name="checker" type="checker"/>
+			</fieldset>
+			<fieldset name="migrate" label="PLG_CONTENT_PUFFERFISH_FIELDSET_MIGRATE">
+				<field name="migrator" type="migrate"/>
 			</fieldset>
 			<fieldset name="advanced">
 				<field name="editor_notes" type="radio" label="PLG_CONTENT_PUFFERFISH_FIELD_NOTES_LABEL" description="PLG_CONTENT_PUFFERFISH_FIELD_NOTES_DESC" default="1" layout="joomla.form.field.radio.switcher">

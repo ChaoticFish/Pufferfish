@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -14,6 +14,7 @@ use ChaoticFishDesign\Plugin\EditorsXtd\Pufferfish\Extension\Pufferfish;
 use Joomla\CMS\Extension\PluginInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 
@@ -27,6 +28,7 @@ return new class () implements ServiceProviderInterface {
 
                 $plugin = new Pufferfish($config);
                 $plugin->setApplication(Factory::getApplication());
+                $plugin->setDatabase($container->get(DatabaseInterface::class));
 
                 return $plugin;
             }

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -22,7 +22,7 @@ use ChaoticFishDesign\Plugin\Content\Pufferfish\Render\Renderer;
  * Notes that depend on who is looking (articles pulled in with from=, which need the database and the visitor's
  * access) are left out; so is the missing article source.
  */
-final class Checker
+final class Checker implements NoteSource
 {
     /** Notes that can't be judged here. */
     private const SKIP = ['NO_SOURCE', 'ART_NOT_FOUND', 'ART_UNPUBLISHED', 'ART_CAT_UNPUBLISHED', 'ART_RESTRICTED', 'ART_CAT_RESTRICTED', 'ART_LOOP', 'ART_AMBIGUOUS', 'ART_CAT_NOT_FOUND', 'TIP_EMPTY_ARTICLE'];

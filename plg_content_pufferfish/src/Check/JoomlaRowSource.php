@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -22,7 +22,8 @@ final class JoomlaRowSource implements RowSource
 {
     private const LIKES = ['{accordion', '{tabs', '{panel', '{tab ', '{tip ', '{/accordion', '{/tabs'];
 
-    public function __construct(private DatabaseInterface $db)
+    /** @param string[]|null $likes words a row must contain to be read; the Pufferfish tag words when left out */
+    public function __construct(private DatabaseInterface $db, private ?array $likes = null)
     {
     }
 
@@ -80,7 +81,7 @@ final class JoomlaRowSource implements RowSource
                 ->from($db->quoteName('#__content'))
                 ->where($db->quoteName('state') . ' != -2');
 
-            foreach (self::LIKES as $like) {
+            foreach ($this->likes ?? self::LIKES as $like) {
                 $likes[] = $db->quoteName('introtext') . ' LIKE ' . $db->quote('%' . $like . '%');
                 $likes[] = $db->quoteName('fulltext') . ' LIKE ' . $db->quote('%' . $like . '%');
             }
@@ -90,7 +91,7 @@ final class JoomlaRowSource implements RowSource
                 ->where($db->quoteName('module') . ' = ' . $db->quote('mod_custom'))
                 ->where($db->quoteName('published') . ' != -2');
 
-            foreach (self::LIKES as $like) {
+            foreach ($this->likes ?? self::LIKES as $like) {
                 $likes[] = $db->quoteName('content') . ' LIKE ' . $db->quote('%' . $like . '%');
             }
         }

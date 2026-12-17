@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  pkg_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  *
@@ -137,6 +137,7 @@ return new class () implements ServiceProviderInterface {
                     $version = (string) $adapter->getManifest()->version;
 
                     if ($type === 'update') {
+                        $this->renameChaosLook();
                         $this->app->enqueueMessage(Text::sprintf('PKG_PUFFERFISH_UPDATED', $version), 'message');
                     } else {
                         $this->app->enqueueMessage(Text::_('PKG_PUFFERFISH_INSTALLED'), 'message');
@@ -219,6 +220,48 @@ return new class () implements ServiceProviderInterface {
                         ->where($this->db->quoteName('type') . ' = ' . $this->db->quote('plugin'))
                         ->where($this->db->quoteName('element') . ' = ' . $this->db->quote('pufferfish'))
                         ->where($this->db->quoteName('folder') . ' = ' . $this->db->quote('content'));
+
+                    $this->db->setQuery($update)->execute();
+                }
+
+                /** 0.13.0: the Chaos look became Clean Chaos. A saved settings value of chaos would show as the first choice in the form, so it is renamed here. */
+                private function renameChaosLook(): void
+                {
+                    $query = $this->query()
+                        ->select($this->db->quoteName(['extension_id', 'params']))
+                        ->from($this->db->quoteName('#__extensions'))
+                        ->where($this->db->quoteName('type') . ' = ' . $this->db->quote('plugin'))
+                        ->where($this->db->quoteName('element') . ' = ' . $this->db->quote('pufferfish'))
+                        ->where($this->db->quoteName('folder') . ' = ' . $this->db->quote('content'));
+
+                    $row = $this->db->setQuery($query)->loadObject();
+
+                    if (!$row) {
+                        return;
+                    }
+
+                    $params  = json_decode((string) $row->params, true);
+                    $changed = false;
+
+                    if (!\is_array($params)) {
+                        return;
+                    }
+
+                    foreach (['look', 'tabs_look', 'tip_look'] as $key) {
+                        if (isset($params[$key]) && \in_array($params[$key], ['chaos', 'chaotic'], true)) {
+                            $params[$key] = 'cleanchaos';
+                            $changed      = true;
+                        }
+                    }
+
+                    if (!$changed) {
+                        return;
+                    }
+
+                    $update = $this->query()
+                        ->update($this->db->quoteName('#__extensions'))
+                        ->set($this->db->quoteName('params') . ' = ' . $this->db->quote(json_encode($params)))
+                        ->where($this->db->quoteName('extension_id') . ' = ' . (int) $row->extension_id);
 
                     $this->db->setQuery($update)->execute();
                 }

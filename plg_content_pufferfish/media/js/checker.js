@@ -1,4 +1,4 @@
-/*! Pufferfish tag checker 0.12.2 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish tag checker 0.13.0 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
 (function () {
   'use strict';
 
@@ -29,20 +29,30 @@
       out.textContent = '';
       out.appendChild(el('p', s('working')));
 
-      function fail() {
+      function fail(err) {
         go.disabled = false;
         out.textContent = '';
         out.appendChild(el('p', s('error'), 'text-danger'));
+        if (err && err.pfWhy) out.appendChild(el('p', s('why') + ' ' + err.pfWhy, 'small text-muted'));
       }
 
       function step(phase, after) {
         var q = box.getAttribute('data-url') + '&phase=' + encodeURIComponent(phase) + '&after=' + encodeURIComponent(after);
 
         fetch(q, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
-          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (r) {
+            return r.json().catch(function () { return null; }).then(function (j) {
+              if (!r.ok || !j || j.success === false || !j.data) {
+                var e = new Error('bad');
+                e.pfWhy = (j && j.message) ? String(j.message).slice(0, 300) : 'HTTP ' + r.status;
+                throw e;
+              }
+              return j;
+            });
+          })
           .then(function (j) {
-            if (!j || j.success === false || !j.data) throw new Error('bad');
-            var d = j.data;
+            var d = Array.isArray(j.data) ? j.data[0] : j.data;
+            if (!d) throw new Error('bad');
             if (d.total) total = d.total;
             seen += d.scanned;
 

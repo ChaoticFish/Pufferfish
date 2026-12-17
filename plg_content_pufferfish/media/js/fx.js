@@ -1,4 +1,4 @@
-/*! Pufferfish fun effects 0.12.2 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish fun effects 0.13.0 | (C) 2026 Chaotic Fish Design | GPL-2.0-or-later */
 (() => {
   'use strict';
 
@@ -6,7 +6,7 @@
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const COLORS = ['#05b5c3', '#fcd602', '#f77605', '#721a82'];
-  /** The Chaos look's own order, as its stylesheet gives it. */
+  /** The Clean Chaos look's own order, as its stylesheet gives it. (Appropriate Chaos keeps its colors.) */
   const CHAOS = ['var(--cf-teal,#05b5c3)', 'var(--cf-orange,#f77605)', 'var(--cf-purple,#721a82)', 'var(--cf-yellow,#fcd602)'];
   /** What a visitor pressing something on the widget looks like (a restored state or a link does not get a show). */
   const PRESS = ['click', 'keyboard', 'menu'];
@@ -117,7 +117,7 @@
     }
 
     // The Chaos look lives up to its name: a panel opened by a visitor takes the next color (unless it was given one).
-    if ((press || d.source === 'controls') && h.item && root.classList.contains('pf-look-chaos') && !root.classList.contains('pf-has-accent')
+    if ((press || d.source === 'controls') && h.item && root.classList.contains('pf-look-cleanchaos') && !root.classList.contains('pf-has-accent')
       && allowed(root, 'chaos')) {
       const items = Array.from(root.children).filter((c) => c.classList.contains('pf-item'));
       const at = h.item.__pfHue != null ? h.item.__pfHue : Math.max(0, items.indexOf(h.item)) % CHAOS.length;
@@ -205,7 +205,10 @@
     if (t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable)) { at = 0; return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = (e.key || '').toLowerCase();
-    if (k === CODE[at]) at += 1;
+    // Some browsers send typed letters to a find-as-you-type search, so Enter after the eight arrows works in place of B, A.
+    const enter = k === 'enter' && at === 8;
+    if (enter) { at = CODE.length; e.preventDefault(); }
+    else if (k === CODE[at]) at += 1;
     else at = k === CODE[0] ? 1 : 0;
     if (at < CODE.length) return;
     at = 0;
@@ -226,5 +229,5 @@
     console.log(`%c🐡 Pufferfish ${v}%c Hello, curious one. Poke a header five times.`, 'background:#1f1f1c;border-radius:3px;color:#fcd602;padding:2px 6px', 'color:inherit');
   }
 
-  window.PufferfishFx = { version: '0.12.2' };
+  window.PufferfishFx = { version: '0.13.0' };
 })();

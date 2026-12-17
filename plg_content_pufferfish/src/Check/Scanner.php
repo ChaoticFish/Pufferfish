@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -21,7 +21,7 @@ final class Scanner
     /** @var callable(string, array): string turns a note into a sentence */
     private $message;
 
-    public function __construct(private RowSource $rows, private Checker $checker, callable $message, private int $limit = 100)
+    public function __construct(private RowSource $rows, private NoteSource $checker, callable $message, private int $limit = 100)
     {
         $this->message = $message;
     }

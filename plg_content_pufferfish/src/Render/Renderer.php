@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -33,7 +33,18 @@ final class Renderer
     use FaqTrait;
 
     /** Looks that exist in this version. */
-    public const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
+    public const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'cleanchaos', 'appropriatechaos', 'dark', 'bare'];
+
+    /** Old names that still work (saved settings, tags already in articles): the look they became. */
+    public const LOOK_ALIASES = ['chaos' => 'cleanchaos', 'chaotic' => 'cleanchaos'];
+
+    /** The look a name stands for, in lower case; names this version doesn't know come back unchanged. */
+    public static function lookName(string $name): string
+    {
+        $name = strtolower(trim($name));
+
+        return self::LOOK_ALIASES[$name] ?? $name;
+    }
 
     private const ICONS = ['chevron', 'plus', 'caret', 'fish', 'none'];
 
@@ -154,6 +165,7 @@ final class Renderer
             'img_closed'    => '',
             'img_open'      => '',
             'media_base'    => '/',
+            'offset'        => 0,
             'style_mode'    => 'attr',
             'pause_media'   => true,
             'faq_markup'    => false,
@@ -462,13 +474,14 @@ final class Renderer
     /** The look: the tag's, else the parent's, else the default for this block type. */
     private function resolveLook(Container $c, string $parentLook, string &$out): string
     {
-        $default = (string) ($c->type === 'tabs' ? $this->d['tabs_look'] : $this->d['look']);
+        $default = self::lookName((string) ($c->type === 'tabs' ? $this->d['tabs_look'] : $this->d['look']));
 
         if (!\in_array($default, self::LOOKS, true)) {
             $default = 'boxed';
         }
 
         $look = $c->style !== '' ? $c->style : ($parentLook !== '' ? $parentLook : $default);
+        $look = self::lookName($look);
 
         if (!\in_array($look, self::LOOKS, true)) {
             $out .= $this->note('BAD_STYLE', [$look]);
@@ -529,6 +542,11 @@ final class Renderer
         $o       = $c->opts;
         $classes = ['pf', 'pf-' . $c->type, 'pf-look-' . $look, 'pf-depth-' . $c->depth];
 
+        // The old class name stays on Clean Chaos, so a site's own CSS that used .pf-look-chaos keeps matching.
+        if ($look === 'cleanchaos') {
+            $classes[] = 'pf-look-chaos';
+        }
+
         if ($c->depth > 1) {
             $classes[] = 'pf-nested';
         }
@@ -555,6 +573,11 @@ final class Renderer
 
         if ($offset !== '') {
             $style[] = '--pf-offset:' . $offset;
+        }
+
+        // The class is what turns the offset on, so a block without one leaves a template's own scroll margin alone.
+        if ($offset !== '' || (int) ($this->d['offset'] ?? 0) > 0) {
+            $classes[] = 'pf-offs';
         }
         foreach (['slidespeed' => '--pf-slide', 'fadespeed' => '--pf-fade'] as $key => $prop) {
             $ms = $this->speed($o[$key] ?? null, $key, $out);
@@ -702,13 +725,15 @@ final class Renderer
 
             $html .= '</span>';
         } else {
+            // No quotes inside url(): the value sits in a style attribute, where a quote becomes &quot; and any script that
+            // rewrites url() values in the page output can mangle it. The path is encoded, so it needs none.
             $classes[] = 'pf-ico-img';
-            $style[]   = '--pf-img-c:url("' . $custom['value'] . '")';
+            $style[]   = '--pf-img-c:url(' . $custom['value'] . ')';
             $svg       = $custom['svg'];
 
             if ($second !== null) {
                 $classes[] = 'pf-ico-two';
-                $style[]   = '--pf-img-o:url("' . $second['value'] . '")';
+                $style[]   = '--pf-img-o:url(' . $second['value'] . ')';
                 $svg       = $svg && $second['svg'];
             }
 

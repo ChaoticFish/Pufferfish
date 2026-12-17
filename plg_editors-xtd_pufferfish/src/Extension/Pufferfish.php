@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_editors-xtd_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -14,9 +14,16 @@ namespace ChaoticFishDesign\Plugin\EditorsXtd\Pufferfish\Extension;
 
 use Joomla\CMS\Editor\Button\Button;
 use Joomla\CMS\Event\Editor\EditorButtonsSetupEvent;
+use Joomla\CMS\Event\Result\ResultAwareInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\CMS\Session\Session;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseAwareInterface;
+use Joomla\Database\DatabaseAwareTrait;
+use Joomla\Database\ParameterType;
+use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 
@@ -27,19 +34,25 @@ use Joomla\Registry\Registry;
  *
  * The popup follows the shared CFD editor style (prefix pfp-); its CSS is
  * injected by the script, so there is no stylesheet asset. Nothing here
- * talks to the server after the page loads: the button needs no com_ajax.
+ * talks to the server after the page loads except the article finder, which asks com_ajax for article titles (read only,
+ * token checked, same permission as the button).
  *
  * Like the Chaos Filet button, the script is attached with
  * registerAndUseScript() through an explicit media/ path, and the settings it
  * reads travel as script options.
  */
-final class Pufferfish extends CMSPlugin implements SubscriberInterface
+final class Pufferfish extends CMSPlugin implements SubscriberInterface, DatabaseAwareInterface
 {
+    use DatabaseAwareTrait;
+
     protected $autoloadLanguage = true;
+
+    /** Most articles the finder lists at once. */
+    private const SEARCH_LIMIT = 25;
 
     /** Strings the script reads with Joomla.Text._() (English fallbacks live in the script). Kept in step with the language file by tests. */
     public const JS_STRINGS = [
-        'TITLE', 'CLOSE', 'INTRO', 'TYPE', 'TYPE_ACCORDION', 'TYPE_TABS', 'TYPE_TIP', 'SEC_TIP', 'TIP_WORD', 'TIP_WORD_HINT', 'TIP_TEXT', 'TIP_TEXT_HINT', 'TIP_FROM', 'TIP_FROM_HINT', 'TIP_POS', 'TIP_POS_TOP', 'TIP_POS_BOTTOM', 'TIP_POS_START', 'TIP_POS_END', 'TIP_CLICK', 'TIP_CLICK_HINT', 'ERR_TIPWORD', 'ERR_TIPTEXT', 'ERR_TIPFROM', 'ERR_TIPBOTH', 'TIP_FIRST', 'SEC_PANELS', 'SEC_BLOCK', 'SEC_STYLE',
+        'TITLE', 'CLOSE', 'INTRO', 'TYPE', 'TYPE_ACCORDION', 'TYPE_TABS', 'TYPE_TIP', 'SEC_TIP', 'TIP_WORD', 'TIP_WORD_HINT', 'TIP_TEXT', 'TIP_TEXT_HINT', 'TIP_FROM', 'TIP_FROM_HINT', 'TIP_POS', 'TIP_POS_TOP', 'TIP_POS_BOTTOM', 'TIP_POS_START', 'TIP_POS_END', 'TIP_CLICK', 'TIP_CLICK_HINT', 'ERR_TIPWORD', 'ERR_TIPTEXT', 'ERR_TIPFROM', 'ERR_TIPBOTH', 'FIND', 'FIND_PLACEHOLDER', 'FIND_AS', 'FIND_AS_ID', 'FIND_AS_ALIAS', 'FIND_LOADING', 'FIND_NONE', 'FIND_FAILED', 'FIND_UNPUBLISHED', 'FIND_ARCHIVED', 'FIND_SET', 'TIP_FIRST', 'SEC_PANELS', 'SEC_BLOCK', 'SEC_STYLE',
         'SEC_BEHAVIOR', 'SECTION_DEFAULT', 'PANEL_TITLE', 'TAB_TITLE', 'TITLE_HINT', 'PANEL_ID', 'PANEL_ID_HINT',
         'PANEL_ACCENT', 'PANEL_OPEN', 'ADD_PANEL', 'ADD_TAB', 'UPDATE_PANEL', 'UPDATE_TAB', 'CANCEL_EDIT', 'EDIT',
         'REMOVE', 'MOVE_UP', 'MOVE_DOWN', 'OPEN_MARK', 'LIST_EMPTY', 'NAME', 'NAME_HINT', 'LOOK', 'SITE_DEFAULT',
@@ -58,7 +71,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            'onEditorButtonsSetup' => 'onEditorButtonsSetup',
+            'onEditorButtonsSetup'     => 'onEditorButtonsSetup',
+            'onAjaxPufferfishSearch'   => 'onAjaxPufferfishSearch',
         ];
     }
 
@@ -74,7 +88,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         $wa->registerAndUseScript(
             'editor-button.pufferfish-insert',
             'media/plg_editors_xtd_pufferfish/js/insert.min.js',
-            ['version' => '0.12.2'],
+            ['version' => '0.13.0'],
             ['type' => 'module'],
             ['editors']
         );
@@ -82,6 +96,8 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
         $doc->addScriptOptions('plg_editors_xtd_pufferfish', [
             'pluginEnabled' => PluginHelper::isEnabled('content', 'pufferfish'),
             'defaults'      => $this->siteDefaults(),
+            'endpoint'      => Uri::base(true) . '/index.php?option=com_ajax&group=editors-xtd&plugin=pufferfishSearch&format=json',
+            'token'         => Session::getFormToken(),
         ]);
 
         foreach (self::JS_STRINGS as $key) {
@@ -96,6 +112,84 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
                 'action' => 'pufferfish-insert',
             ]
         ));
+    }
+
+    /**
+     * Article search for the popup's finder. Empty query: the most recently changed. A number also matches that id.
+     * Read only. Same query as the Chaos Filet button's finder.
+     */
+    public function onAjaxPufferfishSearch(Event $event): void
+    {
+        if (!Session::checkToken('get')) {
+            throw new \RuntimeException(Text::_('JINVALID_TOKEN_NOTICE'), 403);
+        }
+
+        if (!$this->canUse()) {
+            throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+
+        $q  = mb_substr(trim((string) $this->getApplication()->getInput()->getString('q', '')), 0, 100);
+        $db = $this->getDatabase();
+
+        $dupes = $db->createQuery()
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__content', 'a2'))
+            ->where($db->quoteName('a2.alias') . ' = ' . $db->quoteName('a.alias'))
+            ->where($db->quoteName('a2.state') . ' <> -2');
+
+        $query = $db->createQuery()
+            ->select($db->quoteName(['a.id', 'a.title', 'a.alias', 'a.state', 'a.language']))
+            ->select($db->quoteName('c.title', 'category'))
+            ->select($db->quoteName('c.alias', 'category_alias'))
+            ->select('(' . $dupes . ') AS ' . $db->quoteName('alias_count'))
+            ->from($db->quoteName('#__content', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c'), $db->quoteName('c.id') . ' = ' . $db->quoteName('a.catid'))
+            ->where($db->quoteName('a.state') . ' IN (0, 1, 2)')
+            ->order($db->quoteName('a.modified') . ' DESC')
+            ->setLimit(self::SEARCH_LIMIT);
+
+        if ($q !== '') {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+
+            $conditions = [
+                $db->quoteName('a.title') . ' LIKE :like1',
+                $db->quoteName('a.alias') . ' LIKE :like2',
+            ];
+
+            $query->bind(':like1', $like)->bind(':like2', $like);
+
+            if (ctype_digit($q)) {
+                $id           = (int) $q;
+                $conditions[] = $db->quoteName('a.id') . ' = :id';
+                $query->bind(':id', $id, ParameterType::INTEGER);
+            }
+
+            $query->extendWhere('AND', $conditions, 'OR');
+        }
+
+        $rows = $db->setQuery($query)->loadAssocList() ?: [];
+
+        $results = array_map(static fn (array $r): array => [
+            'id'             => (int) $r['id'],
+            'title'          => (string) $r['title'],
+            'alias'          => (string) $r['alias'],
+            'state'          => (int) $r['state'],
+            'language'       => (string) $r['language'],
+            'category'       => (string) ($r['category'] ?? ''),
+            'category_alias' => (string) ($r['category_alias'] ?? ''),
+            'alias_unique'   => (int) $r['alias_count'] <= 1,
+        ], $rows);
+
+        // com_ajax sends the list of results, so the answer is data[0] (the same shape the Chaos Filet finder reads).
+        if ($event instanceof ResultAwareInterface) {
+            $event->addResult($results);
+
+            return;
+        }
+
+        $all   = $event->getArgument('result') ?: [];
+        $all[] = $results;
+        $event->setArgument('result', $all);
     }
 
     /** People who can write in articles or Custom HTML modules. */
@@ -146,6 +240,11 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface
             ] as $key => $param
         ) {
             $out[$key] = (string) $p->get($param, '');
+
+            // The old name of Clean Chaos, as saved by an earlier version.
+            if (\in_array($out[$key], ['chaos', 'chaotic'], true) && str_contains(strtolower($key), 'look')) {
+                $out[$key] = 'cleanchaos';
+            }
         }
 
         $out['rotate'] = $p->get('rotate', 1) ? 'on' : 'off';

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -14,6 +14,7 @@ namespace ChaoticFishDesign\Plugin\Content\Pufferfish\Extension;
 
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Check\Checker;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Check\JoomlaRowSource;
+use ChaoticFishDesign\Plugin\Content\Pufferfish\Check\Migrator;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Check\Scanner;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Parser\TagParser;
 use ChaoticFishDesign\Plugin\Content\Pufferfish\Render\Renderer;
@@ -390,14 +391,25 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
 
         $input = $app->getInput();
 
-        $scanner = new Scanner(
-            new JoomlaRowSource($this->getDatabase()),
-            new Checker($this->settings()),
-            fn (string $code, array $args): string => $this->noteText($code, $args),
-            50
-        );
+        // task=migrate is the report-only migration scan; anything else is the tag check.
+        if ($input->getCmd('task', '') === 'migrate') {
+            $scanner = new Scanner(
+                new JoomlaRowSource($this->getDatabase(), Migrator::likes()),
+                new Migrator(),
+                static fn (string $code, array $args): string => Text::sprintf('PLG_CONTENT_PUFFERFISH_MIGRATE_' . $code, ...$args),
+                50
+            );
+        } else {
+            $scanner = new Scanner(
+                new JoomlaRowSource($this->getDatabase()),
+                new Checker($this->settings()),
+                fn (string $code, array $args): string => $this->noteText($code, $args),
+                50
+            );
+        }
 
-        $event->setResult($scanner->step($input->getString('phase', ''), $input->getInt('after', 0)));
+        // Joomla's AjaxEvent only has addResult() (setResult() is protected); com_ajax sends the list of results, so the answer is data[0].
+        $event->addResult($scanner->step($input->getString('phase', ''), $input->getInt('after', 0)));
     }
 
     /** The site's settings as the renderer's defaults. */
@@ -426,6 +438,7 @@ final class Pufferfish extends CMSPlugin implements SubscriberInterface, Databas
                 'img_closed' => (string) $p->get('img_closed', ''),
                 'img_open'   => (string) $p->get('img_open', ''),
                 'media_base' => Uri::root(true) . '/',
+                'offset'     => max(0, min(500, (int) $p->get('offset', 0))),
                 'source_fields' => (string) $p->get('source_fields', ''),
                 'remember'      => (bool) $p->get('remember', 0),
                 'remember_days' => (int) $p->get('remember_days', 30),

@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -22,6 +22,10 @@ class CheckerField extends FormField
 {
     protected $type = 'Checker';
 
+    /** Language string prefix, and the endpoint task ('' is the tag check). */
+    protected const STRINGS = 'CHECK';
+    protected const TASK    = '';
+
     protected function getLabel()
     {
         return '';
@@ -35,12 +39,17 @@ class CheckerField extends FormField
         $wa->useScript('plg_content_pufferfish.checker');
 
         $url = 'index.php?option=com_ajax&plugin=pufferfish&group=content&format=json&' . Session::getFormToken() . '=1';
-        $s   = static fn (string $k): string => htmlspecialchars(Text::_('PLG_CONTENT_PUFFERFISH_CHECK_' . $k), ENT_QUOTES, 'UTF-8');
+        $s   = static fn (string $k): string => htmlspecialchars(Text::_('PLG_CONTENT_PUFFERFISH_' . static::STRINGS . '_' . $k), ENT_QUOTES, 'UTF-8');
+
+        if (static::TASK !== '') {
+            $url .= '&task=' . static::TASK;
+        }
 
         return '<div class="pf-check" data-url="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"'
             . ' data-s-working="' . $s('WORKING') . '" data-s-clean="' . $s('CLEAN') . '" data-s-found="' . $s('FOUND') . '"'
-            . ' data-s-error="' . $s('ERROR') . '" data-s-edit="' . $s('EDIT') . '" data-s-article="' . $s('ARTICLE') . '" data-s-module="' . $s('MODULE') . '">'
-            . '<p>' . Text::_('PLG_CONTENT_PUFFERFISH_CHECK_INTRO') . '</p>'
+            . ' data-s-error="' . $s('ERROR') . '" data-s-why="' . $s('WHY') . '" data-s-edit="' . $s('EDIT') . '" data-s-article="' . $s('ARTICLE') . '" data-s-module="' . $s('MODULE') . '">'
+            . '<p>' . Text::_('PLG_CONTENT_PUFFERFISH_' . static::STRINGS . '_INTRO') . '</p>'
+            . (static::TASK === 'migrate' ? '<p class="alert alert-info">' . Text::_('PLG_CONTENT_PUFFERFISH_MIGRATE_NOTE') . '</p>' : '')
             . '<button type="button" class="btn btn-primary pf-check-go">' . $s('BUTTON') . '</button>'
             . '<div class="pf-check-out mt-3" role="status" aria-live="polite"></div>'
             . '</div>';

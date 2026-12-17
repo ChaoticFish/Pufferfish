@@ -1,4 +1,4 @@
-/*! Pufferfish editor button 0.12.2 | Chaotic Fish Design | GPL-2.0-or-later */
+/*! Pufferfish editor button 0.13.0 | Chaotic Fish Design | GPL-2.0-or-later */
 // Builds the tags for a Pufferfish accordion or tabs block: pick a type, list the panels,
 // set the options, then Insert or Copy.
 // Style: the shared CFD editor popup (claude/cfd-editor-popup-style.md), prefix pfp-.
@@ -36,6 +36,17 @@ const EN = {
   ERR_TIPTEXT: "The text can't contain { or }.",
   ERR_TIPFROM: 'Use an id, alias, or category-alias/article-alias, then optionally : and fields.',
   ERR_TIPBOTH: 'Use the tip text or an article, not both. Nothing is inserted until one is empty.',
+  FIND: 'Find an article',
+  FIND_PLACEHOLDER: 'Title, alias, or id',
+  FIND_AS: 'Fill in as',
+  FIND_AS_ID: 'Id',
+  FIND_AS_ALIAS: 'Alias',
+  FIND_LOADING: 'Searching…',
+  FIND_NONE: 'No articles found.',
+  FIND_FAILED: "Couldn't search. You can still type the reference.",
+  FIND_UNPUBLISHED: 'Unpublished',
+  FIND_ARCHIVED: 'Archived',
+  FIND_SET: 'Filled in: %s',
   TIP_FIRST: 'Type the word and its tip text (or an article) first.',
   SEC_PANELS: 'Sections',
   SEC_BLOCK: 'Block',
@@ -189,7 +200,7 @@ const t = (k) => {
   return v && v !== KEY + k ? v : EN[k];
 };
 
-const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare'];
+const LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'cleanchaos', 'appropriatechaos', 'dark', 'bare'];
 /** A tip can also wear the bubble look. */
 const TIP_LOOKS = [...LOOKS, 'bubble'];
 const ACCENT_NAMES = ['teal', 'orange', 'purple', 'yellow', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark', 'light'];
@@ -413,6 +424,14 @@ const CSS_TEXT = `.pfp{background:var(--bs-body-bg,var(--body-bg,#fff));border:1
 .pfp-x:hover,.pfp-x:focus-visible{background:var(--bs-tertiary-bg,var(--tertiary-bg,rgba(0,0,0,.06)));opacity:1}
 .pfp-body{display:flex;flex:1;flex-direction:column;gap:.75rem;min-height:0;overflow-y:auto;padding:0 1.25rem 1rem}
 .pfp-note{background:var(--bs-warning-bg-subtle,var(--warning-bg-subtle,#fff3cd));border-radius:6px;color:var(--bs-warning-text-emphasis,var(--warning-text-emphasis,#664d03));font-size:.88em;margin:0;padding:.6rem .8rem}
+.pfp-find{margin-top:.35rem}
+.pfp-find>summary{cursor:pointer;font-size:.85em}
+.pfp-find-row{display:flex;gap:6px;margin:.35rem 0}
+.pfp-find-row select{flex:0 0 7rem}
+.pfp-found{list-style:none;margin:0;max-height:11rem;overflow:auto;padding:0}
+.pfp-found-btn{background:none;border:1px solid transparent;border-radius:4px;color:inherit;cursor:pointer;display:block;padding:.3rem .5rem;text-align:start;width:100%}
+.pfp-found-btn:hover,.pfp-found-btn:focus-visible{border-color:var(--bs-border-color,var(--border-color,#ccc))}
+.pfp-found-title{display:block;font-weight:600}
 .pfp-hint{color:var(--bs-secondary-color,var(--secondary-color,#6c757d));font-size:.85em;margin:0}
 .pfp-sec{background:none;border:1px solid var(--bs-border-color,var(--border-color,#dee2e6));border-radius:6px;margin:0;padding:0}
 .pfp-sec>summary{align-items:center;color:inherit;cursor:pointer;display:flex;font-size:.95em;font-weight:600;gap:.5rem;list-style:none;padding:.65rem .9rem;user-select:none}
@@ -497,6 +516,63 @@ function el(tag, attrs = {}, ...children) {
 let uid = 0;
 const nextId = (p) => `${P}-${p}-${(uid += 1)}`;
 
+/** The reference an article is picked by: its id, or its alias (with the category alias when the alias isn't unique). */
+function articleRef(a, mode) {
+  if (mode === 'alias' && a.alias) return a.alias_unique || !a.category_alias ? a.alias : `${a.category_alias}/${a.alias}`;
+  return String(a.id);
+}
+
+/**
+ * A small "Find an article" box that fills in a reference field. append: add to a comma list (the block's from=);
+ * otherwise replace the reference and keep any :fields after it. Returns null when the server gave no search address.
+ */
+function finder(target, { append = false } = {}) {
+  if (!OPTS.endpoint || !OPTS.token) return null;
+  let timer = null;
+  let aborter = null;
+  const input = el('input', { type: 'search', class: 'form-control form-control-sm', id: nextId('find'), autocomplete: 'off', placeholder: t('FIND_PLACEHOLDER'), 'aria-label': t('FIND') });
+  const asSel = el('select', { class: 'form-select form-select-sm', 'aria-label': t('FIND_AS') },
+    el('option', { value: 'id', text: t('FIND_AS_ID') }), el('option', { value: 'alias', text: t('FIND_AS_ALIAS') }));
+  const status = el('p', { class: `${P}-hint`, role: 'status' });
+  const results = el('ul', { class: `${P}-found` });
+  const apply = (a) => {
+    const ref = articleRef(a, asSel.value);
+    const cur = target.value.trim();
+    if (append) target.value = cur ? `${cur},${ref}` : ref;
+    else target.value = ref + (cur.includes(':') ? cur.slice(cur.indexOf(':')) : '');
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+    status.textContent = t('FIND_SET').replace('%s', ref);
+  };
+  const show = (items) => {
+    results.replaceChildren();
+    status.textContent = items.length ? '' : t('FIND_NONE');
+    items.forEach((a) => {
+      const meta = [a.category, `ID ${a.id}`];
+      if (a.state === 0) meta.push(t('FIND_UNPUBLISHED'));
+      if (a.state === 2) meta.push(t('FIND_ARCHIVED'));
+      const b = el('button', { type: 'button', class: `${P}-found-btn` },
+        el('span', { class: `${P}-found-title`, text: a.title }), el('span', { class: `${P}-hint`, text: meta.filter(Boolean).join(' · ') }));
+      b.addEventListener('click', () => apply(a));
+      results.append(el('li', {}, b));
+    });
+  };
+  const run = () => {
+    if (aborter) aborter.abort();
+    aborter = new AbortController();
+    status.textContent = t('FIND_LOADING');
+    fetch(`${OPTS.endpoint}&q=${encodeURIComponent(input.value.trim())}&${encodeURIComponent(OPTS.token)}=1`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: aborter.signal })
+      .then((r) => r.json().then((j) => { if (!r.ok || j.success === false) throw new Error(j.message || `HTTP ${r.status}`); return j; }))
+      .then((j) => show(Array.isArray(j.data) && Array.isArray(j.data[0]) ? j.data[0] : []))
+      .catch((err) => { if (err.name === 'AbortError') return; results.replaceChildren(); status.textContent = t('FIND_FAILED'); });
+  };
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  const box = el('details', { class: `${P}-find` }, el('summary', { text: t('FIND') }),
+    el('div', { class: `${P}-find-row` }, input, asSel), status, results);
+  box.addEventListener('toggle', () => { if (box.open && !results.children.length) run(); });
+  return box;
+}
+
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -527,12 +603,13 @@ function openDialog() {
     const siteLabel = (v) => (v ? t('SITE_DEFAULT_OF').replace('%s', v) : t('SITE_DEFAULT'));
 
     // A labelled option control wired to state.opts[key].
-    const optField = (key, label, control, { forType = '', hint = '', wide = false, bool = false } = {}) => {
+    const optField = (key, label, control, { forType = '', hint = '', wide = false, bool = false, extra = null } = {}) => {
       const wrap = el('div', { class: `${P}-field${bool ? ` ${P}-check` : ''}${wide ? ` ${P}-wide` : ''}`, 'data-for': forType || false },
         bool ? control : null,
         el('label', { for: control.id, text: label }),
         bool ? null : control,
         hint ? el('p', { class: `${P}-hint`, text: hint }) : null,
+        extra,
         el('p', { class: `${P}-err`, hidden: true }));
       const f = { wrap, key, input: control, forType, err: wrap.querySelector(`.${P}-err`) };
       f.read = () => (bool ? control.checked : control.value);
@@ -577,7 +654,7 @@ function openDialog() {
       el('div', { class: `${P}-field` }, el('label', { for: pId.id, text: t('PANEL_ID') }), pId, el('p', { class: `${P}-hint`, text: t('PANEL_ID_HINT') }), pIdErr),
       el('div', { class: `${P}-field` }, el('label', { for: pAccent.id, text: t('PANEL_ACCENT') }), pAccent, accList, pAccErr),
       el('div', { class: `${P}-field` }, el('label', { for: pBadge.id, text: t('BADGE') }), pBadge, el('p', { class: `${P}-hint`, text: t('BADGE_HINT') }), pBadgeErr),
-      el('div', { class: `${P}-field ${P}-wide` }, el('label', { for: pFrom.id, text: t('PANEL_FROM') }), pFrom, el('p', { class: `${P}-hint`, text: t('PANEL_FROM_HINT') }), pFromErr),
+      el('div', { class: `${P}-field ${P}-wide` }, el('label', { for: pFrom.id, text: t('PANEL_FROM') }), pFrom, el('p', { class: `${P}-hint`, text: t('PANEL_FROM_HINT') }), finder(pFrom), pFromErr),
       el('div', { class: `${P}-field ${P}-check ${P}-wide` }, pOpen, el('label', { for: pOpen.id, text: t('PANEL_OPEN') })),
       el('div', { class: `${P}-pl-actions` }, addBtn, cancelEditBtn));
     const panels = section(t('SEC_PANELS'), true, el('div', { class: `${P}-pl` }, list, listEmpty, form));
@@ -654,20 +731,21 @@ function openDialog() {
     const orderSel = select([['', t('ORDER_ORDERING')], ['date', t('ORDER_DATE')], ['title', t('ORDER_TITLE')]]);
     const limitIn = text({ inputmode: 'numeric', placeholder: '20' });
     const articles = section(t('SEC_ARTICLES'), false, el('div', { class: `${P}-grid` },
-      optField('from', t('FROM'), fromIn, { hint: t('FROM_HINT'), wide: true }),
+      optField('from', t('FROM'), fromIn, { hint: t('FROM_HINT'), wide: true, extra: finder(fromIn, { append: true }) }),
       optField('fields', t('FIELDS'), fieldsIn, { hint: t('FIELDS_HINT'), wide: true }),
       optField('order', t('ORDER'), orderSel),
       optField('limit', t('LIMIT'), limitIn)));
 
     // ---- tooltip ----
     const tipFields = []; // { key, control, err, bool }
-    const tipField = (key, label, control, { hint = '', wide = false, bool = false } = {}) => {
+    const tipField = (key, label, control, { hint = '', wide = false, bool = false, extra = null } = {}) => {
       const err = el('p', { class: `${P}-err`, hidden: true });
       const wrap = el('div', { class: `${P}-field${bool ? ` ${P}-check` : ''}${wide ? ` ${P}-wide` : ''}` },
         bool ? control : null,
         el('label', { for: control.id, text: label }),
         bool ? null : control,
         hint ? el('p', { class: `${P}-hint`, text: hint }) : null,
+        extra,
         err);
       tipFields.push({ key, control, err, bool });
       return wrap;
@@ -683,7 +761,7 @@ function openDialog() {
     const tip = section(t('SEC_TIP'), true, el('div', { class: `${P}-grid` },
       tipField('word', t('TIP_WORD'), tipWordIn, { hint: t('TIP_WORD_HINT'), wide: true }),
       tipField('text', t('TIP_TEXT'), tipTextIn, { hint: t('TIP_TEXT_HINT'), wide: true }),
-      tipField('from', t('TIP_FROM'), tipFromIn, { hint: t('TIP_FROM_HINT'), wide: true }),
+      tipField('from', t('TIP_FROM'), tipFromIn, { hint: t('TIP_FROM_HINT'), wide: true, extra: finder(tipFromIn) }),
       tipField('look', t('LOOK'), tipLookSel),
       tipField('pos', t('TIP_POS'), tipPosSel),
       tipField('accent', t('ACCENT'), tipAccentIn, { hint: t('ACCENT_HINT') }),

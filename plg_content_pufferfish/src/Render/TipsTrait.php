@@ -3,7 +3,7 @@
 /**
  * @package     Pufferfish
  * @subpackage  plg_content_pufferfish
- * @version     0.12.2
+ * @version     0.13.0
  * @copyright   (C) 2026 Chaotic Fish Design
  * @license     GNU General Public License version 2 or later
  */
@@ -31,7 +31,7 @@ use ChaoticFishDesign\Plugin\Content\Pufferfish\Support\Text;
 trait TipsTrait
 {
     /** Looks a tip can wear: the accordion looks, plus bubble (a tip only). */
-    public const TIP_LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'chaos', 'dark', 'bare', 'bubble'];
+    public const TIP_LOOKS = ['boxed', 'simple', 'line', 'cards', 'pills', 'cleanchaos', 'appropriatechaos', 'dark', 'bare', 'bubble'];
 
     private const TIP_POS = ['top', 'bottom', 'start', 'end'];
 
@@ -249,12 +249,13 @@ trait TipsTrait
 
         $out    = '';
         $toggle = $link || isset($opts['click']);
-        $look   = $this->choice($opts['look'] ?? null, self::TIP_LOOKS, \in_array($this->d['tip_look'], self::TIP_LOOKS, true) ? (string) $this->d['tip_look'] : 'boxed', 'look', $out);
+        $tipDef = Renderer::lookName((string) $this->d['tip_look']);
+        $look   = $this->choice(isset($opts['look']) && \is_string($opts['look']) ? Renderer::lookName($opts['look']) : ($opts['look'] ?? null), self::TIP_LOOKS, \in_array($tipDef, self::TIP_LOOKS, true) ? $tipDef : 'boxed', 'look', $out);
         $pos    = $this->tipPos($opts['pos'] ?? null, $out);
         $accent = $this->accent($opts['accent'] ?? null, $unused);
         $id     = $this->unique('pft-' . ++$this->counter);
 
-        $cls = 'pf-tipw pf-tl-' . $look . ' pf-tp-' . $pos . ($toggle ? ' pf-tgl' : '');
+        $cls = 'pf-tipw pf-tl-' . $look . ($look === 'cleanchaos' ? ' pf-tl-chaos' : '') . ' pf-tp-' . $pos . ($toggle ? ' pf-tgl' : '');
 
         if (isset($opts['class']) && \is_string($opts['class'])) {
             $extra = Text::classes($opts['class']);
